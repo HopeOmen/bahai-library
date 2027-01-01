@@ -110,6 +110,10 @@ The texts in `data/` are **Copyright © Bahá'í International Community**. See 
 
 ## Changes
 
+**0.4.4**
+
+- Shorter description, to fit the 500 characters that claude.ai allows.
+
 **0.4.3**
 
 - The description now mentions the Persian and Arabic originals, with an example.

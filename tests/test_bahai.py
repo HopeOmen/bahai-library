@@ -360,6 +360,16 @@ class Bundle(unittest.TestCase):
             self.assertLess(p.stat().st_size, 5 * 1024 * 1024, p.name)
 
 
+class Manifest(unittest.TestCase):
+    def test_descriptions_fit_where_they_are_shown(self):
+        folder = b.DATA.parent / ".claude-plugin"
+        plugin = json.loads((folder / "plugin.json").read_text(encoding="utf-8"))
+        self.assertLessEqual(len(plugin["description"]), 500)  # claude.ai refuses more
+        if (folder / "marketplace.json").exists():
+            entry = json.loads((folder / "marketplace.json").read_text(encoding="utf-8"))["plugins"][0]
+            self.assertLessEqual(len(entry["description"]), 350)  # also the About line on GitHub
+
+
 class TopicGuide(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
