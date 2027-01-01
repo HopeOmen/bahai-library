@@ -26,5 +26,5 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/bahai-writings/references/sourcing.md` unless
 3. The two languages were matched by printed number, then by length and names. When the output says that the match is not certain, say so and compare the two texts before quoting. Name the lines that correspond and leave out the rest.
 4. `original` on a prayer from the prayer book looks for the same words in the book it was taken from. Many prayers, among them most prayers for children, have no original here. Say so and point to https://www.bahai.org/fa/library/. Do not offer a different prayer in its place.
 5. Persian and Arabic are both written in Arabic script, and one Tablet may use both. Name the language only when certain of it.
-6. Give the source link printed with the original as well as the link of the English.
+6. Show the English translation and the original together, unless the user asks for one of them only: side by side in a two-column table when the passage is short, one below the other when it is long. Copy the English with `show ID`. Give the source link of both.
 7. For reading aloud, a transliteration may be offered as a help. Say that it is unofficial, and use it only for short texts.

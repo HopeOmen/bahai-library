@@ -4,6 +4,14 @@ Ask Claude about the Bahá'í Writings and get the exact words, with the author 
 
 Every quotation is copied from the included texts, not written from memory.
 
+For 18 works, such as the Hidden Words and the Kitáb-i-Aqdas, it can also show the original Persian or Arabic alongside the English translation:
+
+| English translation | Arabic original |
+|---|---|
+| O Son of Being! Love Me, that I may love thee. If thou lovest Me not, My love can in no wise reach thee. Know this, O servant. | <div dir="rtl">یا ابن الوجود<br>احببنی لأحبّک ان لم تحبّنی لن احبّک ابداً فاعرف یا عبد</div> |
+
+Bahá'u'lláh, *The Hidden Words*, Arabic no. 5. Sources: [English](https://www.bahai.org/r/590841570), [Arabic](https://www.bahai.org/r/385876488). Copyright © Bahá'í International Community.
+
 This is an independent project. It is not produced or endorsed by the Bahá'í International Community.
 
 ## Skills
@@ -28,7 +36,7 @@ What it can do:
 - **Check a quotation.** It says whether the words are genuine, altered or not found, and shows what was changed.
 - **Give Bahá'í dates.** Feasts, Holy Days, Ayyám-i-Há and the Fast up to 2065, with a file for your phone's calendar. It works out sunrise and sunset where you live, and prints a timetable for the Fast.
 - **Prepare classes and talks.** A lesson or talk outline with a prayer, exact quotations and your own notes, ready to print.
-- **Show the original.** The Persian or Arabic of 18 works beside the English, and the English of Persian or Arabic words.
+- **Read the original.** See the Persian or Arabic of 18 works alongside the English translation, on screen or on a printed page. It also finds the published English of Persian or Arabic words.
 - **Make printable programs.** Prayers and readings are copied straight from the library, with authors and sources.
 - **Look for new messages.** It lists new messages of the Universal House of Justice on bahai.org.
 
@@ -101,6 +109,11 @@ The software is under the [MIT License](LICENSE). That license does not cover th
 The texts in `data/` are **Copyright © Bahá'í International Community**. See [data/NOTICE.md](data/NOTICE.md) for their sources and terms. Anyone who shares this plugin must keep that notice with it, and must not use the texts commercially without permission.
 
 ## Changes
+
+**0.4.3**
+
+- The description now mentions the Persian and Arabic originals, with an example.
+- When asked for an original, Claude shows it together with the English.
 
 **0.4.2**
 
