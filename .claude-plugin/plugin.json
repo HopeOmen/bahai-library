@@ -1,7 +1,7 @@
 {
   "name": "bahai-library",
   "displayName": "Bahá'í Library",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Search, study and quote the Bahá'í Writings in their exact words, with a source link for every passage. Checks whether a quotation is genuine, finds prayers and passages for life's questions, gives Feast, Holy Day and Fast times for your town, and prepares children's classes, talks and programs to print. Includes the Bahá'í Reference Library in English and the Persian and Arabic originals of 18 works. Independent project, not produced or endorsed by the Bahá'í International Community.",
   "author": {
     "name": "HopeOmen",

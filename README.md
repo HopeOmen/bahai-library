@@ -102,6 +102,10 @@ The texts in `data/` are **Copyright © Bahá'í International Community**. See 
 
 ## Changes
 
+**0.4.1**
+
+- New icon: a woven nine-pointed star.
+
 **0.4.0**
 
 - New: topic guide, local sunrise and sunset times with a Fast timetable, children's classes, talks, short quotations to memorize, Persian and Arabic originals, and a check for new messages.
