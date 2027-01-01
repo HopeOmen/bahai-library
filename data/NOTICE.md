@@ -1,14 +1,14 @@
 # Notice for the included texts
 
-`texts.jsonl.gz` contains texts from the Bahá'í Reference Library.
+`texts-1.jsonl.gz`, `texts-2.jsonl.gz` and `texts-3.jsonl.gz` contain texts from the Bahá'í Reference Library. `originals.jsonl.gz` contains the Persian and Arabic originals of 18 of those works.
 
 **Copyright © Bahá'í International Community**
 
 ## Sources
 
 - https://www.bahai.org/library/ ([terms of use](https://www.bahai.org/legal))
+- https://www.bahai.org/fa/library/ (the Persian and Arabic originals, under the same terms)
 - https://reference.bahai.org/en/ ([terms of use](https://reference.bahai.org/en/terms.html))
-
 - https://www.bahai.org/action/devotional-life/calendar (the dates in `calendar.json`)
 
 Every passage is stored with a link to its source. Individual authors are named with each passage where the source identifies them.
@@ -32,3 +32,7 @@ The Bahá'í International Community may change these terms or withdraw permissi
 ## What was changed
 
 The wording was not changed. The texts were divided into paragraphs for searching. Page layout, footnote numbers, contents lists and the website's own notices were removed. Section and author labels were added automatically and may contain mistakes, so the linked source is always the authority.
+
+The originals were matched with the English by their printed numbers, then by length and names. That matching is not part of the published texts. Matches that are not certain are marked as such.
+
+The passages in `topics.json` were chosen for this plugin. The choice has no official standing.

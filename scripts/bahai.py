@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local search over the Bahá'í Reference Library. Standard library only (Python 3.9+).
 
-The texts ship with the plugin in data/texts.jsonl.gz. On first use they are
+The texts ship with the plugin in data/texts-*.jsonl.gz. On first use they are
 indexed in a private folder (default ~/.bahai-library, override with
 BAHAI_LIBRARY_HOME), with no network access. 'sync' fetches newer versions from
 www.bahai.org and reference.bahai.org.
@@ -12,6 +12,7 @@ import difflib
 import gzip
 import html
 import json
+import math
 import os
 import re
 import sqlite3
@@ -26,8 +27,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 HOME = Path(os.environ.get("BAHAI_LIBRARY_HOME") or Path.home() / ".bahai-library")
-BUNDLE = Path(__file__).resolve().parent.parent / "data" / "texts.jsonl.gz"
-CALENDAR = BUNDLE.parent / "calendar.json"
+DATA = Path(__file__).resolve().parent.parent / "data"
+PART = 4000000  # bytes: start another file after this, as plugin directories refuse files over 5 MiB
+CALENDAR = DATA / "calendar.json"
+PLACE = HOME / "place.json"  # kept on this computer only
+GUIDE = DATA / "topics.json"
 NEW = "https://www.bahai.org"
 OLD = "https://reference.bahai.org"
 TEXTS = NEW + "/library/authoritative-texts/"
@@ -169,6 +173,7 @@ CHAPTERS = {
     "bk": [(r"^i: ", BAHA), (r"^ii: ", AB), (r"^iii: ", SE), (r"^iv: ", SE_BEHALF),
            (r"^v: ", "Bahíyyih Khánum"), (r"^vi: ", EDITORIAL)],
     "he": [(r"^excerpts from tablets of the divine plan", AB)],
+    "be": [(r"^supplement: extracts from the talks of", AB)],
 }
 OWN_HAND = re.compile(r"^[\[(].{0,60}(from the guardian|handwriting of (shoghi effendi|the guardian)"
                       r"|guardian.?s (own )?hand).{0,60}[\])]:?$", re.I)
@@ -225,6 +230,26 @@ def dawn_breakers(rows):
             r["author"] = EDITORIAL
 
 
+TALK_HEAD = re.compile(r"^(?:\d{1,2} [A-Z][a-z]+ \d{4}|(?:Talk|Address|Discourse|Reception|Remarks) (?:at|to|by|before|given|in|for|on) (?:the |a )?[A-Z0-9‘“].{3,200}"
+                       r"|.{0,16}[Nn]otes by .{3,80}|From (?:Stenographic |Persian )?Notes|\(.{3,60}\)|Translated by .{3,40}"
+                       r"|\d{1,2}(?: \w+)? ?[–-] ?\d{1,2} \w+ \d{4})$")
+
+
+HEADNOTE = {"kitab-i-aqdas": "A number of Tablets revealed by Bahá’u’lláh after the", "tablets-divine-plan": "Revealed on "}
+
+
+def talk_headings(slug, rows):
+    """The date, place and note-taker printed above a recorded talk are not the speaker's words."""
+    for r in rows:
+        if slug in HEADNOTE and r["text"].startswith(HEADNOTE[slug]):
+            r["author"] = EDITORIAL
+    if slug in TALKS:
+        for r in rows:
+            title = slug == "paris-talks" and not re.search(r"[.!?…:;,”’—]$", r["text"])  # chapter names and dates
+            if r["author"] == AB and len(r["text"]) < 220 and (title or TALK_HEAD.match(r["text"])):
+                r["author"] = EDITORIAL
+
+
 def refine(slug, rows):
     """Apply what is known about particular older-site books."""
     if slug == "jwta":
@@ -245,6 +270,8 @@ def refine(slug, rows):
         for pattern, who in CHAPTERS.get(slug, ()):
             if re.match(pattern, heads[0]):
                 r["author"] = who
+        if slug == "be" and re.match(r"\(Compiled for inclusion|Revised July", r["text"]):
+            r["author"] = EDITORIAL
         # In the letter collections, a marker shows where the Guardian's own postscript starts.
         if r["author"] == SE_EITHER:
             if r["unit"] != unit:
@@ -450,7 +477,7 @@ def assemble(blocks, kind, author, toc=None, front=True):
     """Add section, unit (one prayer / one extract), author and citation."""
     toc = toc or {}
     rows, heads, voice, unit, start = [], {}, None, 0, 0
-    seen_body = not front
+    seen_body, dashed = not front, False
 
     def close(citation):
         nonlocal unit, start
@@ -469,7 +496,10 @@ def assemble(blocks, kind, author, toc=None, front=True):
     for b in blocks:
         text, hit = b["text"], next((toc[i] for i in b["ids"] if i in toc), None)
         # on the older site a lone number is usually a list item or stray mark, not a heading
-        num = None if "url" in b else NUMBER.match(text)
+        num = None if "url" in b else NUMBER.match(text.replace("\u2060", ""))
+        if num and not hit:  # where chapters are printed as "– 7 –", a bare number belongs to a list
+            dashed = dashed or not text[0].isalnum()
+            num = num if not (dashed and text[0].isalnum() and not any(BACK.match(fold(h)) for h in heads.values())) else None
         level = None
         if hit:
             level, title = hit
@@ -593,57 +623,79 @@ WORK_KEYS = ("slug", "title", "coll", "kind", "author", "url", "version", "note"
 ROW_KEYS = ("id", "unit", "section", "author", "citation", "page", "url", "text")
 
 
+def parts():
+    return sorted(DATA.glob("texts-*.jsonl.gz"))
+
+
+def bundled():
+    """The heading line of the included texts, then one line for each work."""
+    for i, part in enumerate(parts()):
+        with gzip.open(str(part), "rt", encoding="utf-8") as f:
+            head = json.loads(f.readline())
+            if i == 0:
+                yield head
+            for line in f:
+                yield json.loads(line)
+
+
 def bundle_stamp(built):
-    return "%s/%d" % (built, BUNDLE.stat().st_size)
+    return "%s/%d" % (built, sum(p.stat().st_size for p in parts()))
 
 
 def load_bundle(db):
     """Index the texts that ship with the plugin, keeping anything newer already synced."""
-    if not BUNDLE.exists():
+    items = bundled()
+    head = next(items, None)
+    if not head:
         return
-    with gzip.open(str(BUNDLE), "rt", encoding="utf-8") as f:
-        head = json.loads(f.readline())
-        stamp = bundle_stamp(head["built"])
-        old = db.execute("select value from meta where key='bundle'").fetchone()
-        if old and old[0] == stamp:
-            return
-        have = {r["slug"]: r for r in db.execute("select slug, fetched, version from works")}
-        told = False
-        for line in f:
-            item = json.loads(line)
-            work = dict(zip(WORK_KEYS, item["work"]))
-            own = have.get(work["slug"])
-            if own and own["fetched"] > work["fetched"] and own["version"] != work["version"]:
-                continue  # the user has synced a newer edition
-            if not told:
-                print("Preparing the included texts (first use only)...", file=sys.stderr, flush=True)
-                told = True
-            store(db, work, [dict(zip(ROW_KEYS, r)) for r in item["rows"]])
+    stamp = bundle_stamp(head["built"])
+    old = db.execute("select value from meta where key='bundle'").fetchone()
+    if old and old[0] == stamp:
+        return
+    have = {r["slug"]: r for r in db.execute("select slug, fetched, version from works")}
+    told = False
+    for item in items:
+        work = dict(zip(WORK_KEYS, item["work"]))
+        own = have.get(work["slug"])
+        if own and own["fetched"] > work["fetched"] and own["version"] != work["version"]:
+            continue  # the user has synced a newer edition
+        if not told:
+            print("Preparing the included texts (first use only)...", file=sys.stderr, flush=True)
+            told = True
+        store(db, work, [dict(zip(ROW_KEYS, r)) for r in item["rows"]])
     with db:
         db.execute("insert or replace into meta values('bundle', ?)", (stamp,))
 
 
 def cmd_bundle(db, a):
-    """Maintainers: write the indexed texts to data/texts.jsonl.gz."""
+    """Maintainers: write the indexed texts to data/texts-*.jsonl.gz."""
     need_texts(db)
     missing = coverage(db)
     if missing and not a.partial:
         die("not everything is downloaded: %s. Use --partial to bundle anyway" % "; ".join(missing))
-    BUNDLE.parent.mkdir(exist_ok=True)
-    tmp, n, w = BUNDLE.with_suffix(".part"), 0, 0
-    with open(str(tmp), "wb") as raw, gzip.GzipFile("", "wb", 9, raw, mtime=0) as out:
-        built = db.execute("select max(fetched) from works").fetchone()[0]
-        out.write((json.dumps({"format": 1, "built": built, "notice": NOTICE}, ensure_ascii=False) + "\n").encode())
-        for work in db.execute("select %s from works order by coll, slug" % ",".join(WORK_KEYS)).fetchall():
-            rows = [list(r) for r in db.execute("select %s from passages where slug=? order by seq"
-                                                % ",".join(ROW_KEYS), (work["slug"],))]
-            out.write((json.dumps({"work": list(work), "rows": rows}, ensure_ascii=False,
-                                  separators=(",", ":")) + "\n").encode())
-            n, w = n + len(rows), w + 1
-    tmp.replace(BUNDLE)
+    DATA.mkdir(exist_ok=True)
+    built = db.execute("select max(fetched) from works").fetchone()[0]
+    line = lambda x: (json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+    works = db.execute("select %s from works order by coll, slug" % ",".join(WORK_KEYS)).fetchall()
+    made, n, at = [], 0, 0
+    while at < len(works):
+        made.append(DATA / ("texts-%d.part" % (len(made) + 1)))
+        with open(str(made[-1]), "wb") as raw, gzip.GzipFile("", "wb", 9, raw, mtime=0) as out:
+            out.write(line({"format": 2, "built": built, "notice": NOTICE}))
+            while at < len(works) and raw.tell() < PART:
+                rows = [list(r) for r in db.execute("select %s from passages where slug=? order by seq"
+                                                    % ",".join(ROW_KEYS), (works[at]["slug"],))]
+                out.write(line({"work": list(works[at]), "rows": rows}))
+                out.flush()
+                n, at = n + len(rows), at + 1
+    for old in parts():
+        old.unlink()
+    for p in made:
+        p.replace(p.with_suffix(".jsonl.gz"))
     with db:
         db.execute("insert or replace into meta values('bundle', ?)", (bundle_stamp(built),))
-    print("Bundled %d works, %d passages: %.1f MB" % (w, n, BUNDLE.stat().st_size / 1e6))
+    print("Bundled %d works, %d passages in %d files: %s MB" % (
+        len(works), n, len(made), " + ".join("%.1f" % (p.stat().st_size / 1e6) for p in parts())))
 
 
 def plain(s):
@@ -663,6 +715,7 @@ def build_new(db, work, doc):
     rows = assemble(blocks, work["kind"], work["author"], contents(body),
                     front=work["coll"] != "messages")
     (message_authors if work["coll"] == "messages" else covering_letters)(rows)
+    talk_headings(work["slug"], rows)
     for r in rows:
         r["url"] = NEW + "/r/" + r["id"] if r["id"] else work["url"]
         r["id"] = r["id"] or work["slug"]
@@ -791,11 +844,39 @@ def cmd_sync(db, a):
         sys.exit(1)
 
 
+def cmd_news(db, a):
+    """What the official library has that this copy does not."""
+    have = {r["slug"]: r["version"] for r in db.execute("select slug,version from works")}
+    try:
+        messages, core = message_catalog(), core_catalog()
+    except OSError as e:
+        messages = core = None
+        print("Could not reach bahai.org (%s). Showing the included messages only.\n" % e)
+    if messages is not None:
+        if not messages or not core:
+            die("the library listing came back empty; its layout may have changed")
+        new = sorted((w for w in messages + core if w["slug"] not in have), key=lambda w: w["slug"], reverse=True)
+        changed = [w for w in messages + core if w["slug"] in have and have[w["slug"]] != w["version"]]
+        for name, group in (("NEW", new), ("CHANGED", changed)):
+            for w in group:
+                print("%s: %s\n  %s" % (name, w.get("title") or w["slug"], w["url"]))
+        print("%d new and %d changed on bahai.org.%s\n" % (
+            len(new), len(changed), " To add them here: news --get" if (new or changed) and not a.get else ""))
+        if a.get:
+            for w in new + changed:
+                print("ok  %-30s %5d passages" % (w["slug"], build_new(db, w, fetch(w["file"]))), flush=True)
+    print("Latest messages in this library:")
+    for r in db.execute("select w.title, w.url, (select id from passages p where p.slug=w.slug order by seq limit 1) id "
+                        "from works w where coll='messages' order by slug desc limit ?", (a.latest,)):
+        print("  [%s] %s\n    %s" % (r["id"], r["title"].replace("Message: ", "", 1), r["url"]))
+    print(NOTICE)
+
+
 # --------------------------------------------------------------------- reading
 
 def need_texts(db):
     if not db.execute("select 1 from works limit 1").fetchone():
-        die("no texts available: data/texts.jsonl.gz is missing from the plugin. Run: bahai.py sync core")
+        die("no texts available: data/texts-*.jsonl.gz are missing from the plugin. Run: bahai.py sync core")
 
 
 def coverage(db):
@@ -1015,9 +1096,291 @@ def cmd_search(db, a):
             break
     if not shown:
         print("No passages found.")
+    topics = [] if a.work or a.author or a.kind or '"' in a.query else match_topics(a.query)
+    if topics:
+        print("The topic guide has chosen passages on this. Run: topic \"%s\"\n" % topics[0]["name"])
     miss = coverage(db)
     if miss:
         print("Not searched (not downloaded): " + "; ".join(miss))
+    print(NOTICE)
+
+
+SCRIPTURE = (BAHA, BAB, AB)
+
+
+def sentences(text):
+    """Whole sentences of a passage, exactly as printed."""
+    text = unnumbered(text)
+    cut = [0] + [m.end() for m in re.finditer(r"[.!?][”’\"']?\s+(?=[“‘\"]?[A-ZÀ-Ý])", text)] + [len(text)]
+    return [text[i:j].strip() for i, j in zip(cut, cut[1:])]
+
+
+def cmd_short(db, a):
+    """Short complete sentences of scripture on a theme, to learn by heart or put on a card."""
+    need_texts(db)
+    groups, added = parse_query(a.query)
+    if not groups:
+        die("empty query")
+    rows = db.execute(
+        "select p.*, w.title, w.kind, w.note, bm25(fts) rank from fts join passages p on p.rid=fts.rowid "
+        "join works w on w.slug=p.slug where fts match ? and p.author in (?,?,?) order by rank limit 1500",
+        (" AND ".join(either(g) for g in groups),) + SCRIPTURE).fetchall()
+    words = [[[stem(w) for w in t.split()] for t in g] for g in groups]
+    found, seen = [], set()
+    for r in rows:
+        if r["text"].isupper():
+            continue
+        for s in sentences(r["text"]):
+            n = len(s.split())
+            f = " %s " % " ".join(stem(x[0]) for x in tokens(s))
+            if not 4 <= n <= a.max or not re.search(r"[.!][”’\"']?$", s) or not re.match(r"[“‘\"]?[A-ZÀ-Ý]", s):
+                continue
+            if re.search(r"[“”…\[(]|\.\.\.", s) or re.match(r"O [^.,;:]*!$", s):  # a greeting on its own says nothing
+                continue
+            hit = [min([i for i, t in enumerate(g) if " %s " % " ".join(t) in f] or [99]) for g in words]
+            key = " ".join(x[0] for x in tokens(s))
+            if max(hit) == 99 or key in seen or re.match(r"(?:Question|Answer):", s) or (
+                    ["justice"] in groups and re.search(r"Houses? of Justice", s)):
+                continue
+            seen.add(key)
+            # Teachings before storytelling, the word asked for before its synonyms, medium length first.
+            told = len(re.findall(r"\b(?:he|she|his|her|him|they|them|their|was|were|had|did|said|went|came|I|we|our|us|this|these|those)\b",
+                                  s, re.I))
+            found.append((min(told, 2) + 2 * (max(hit) > 0) + (n < 6) + (n > 16) + (r["slug"] in ANTHOLOGIES)
+                          - (r["slug"] == "hidden-words"), r["kind"] == "compilation", r["rank"], s, r))
+    found.sort(key=lambda x: x[:3])
+    for x in found[:a.limit]:
+        r = x[4]
+        print("“%s”\n  %s\n  %s\n" % (x[3], label(r), r["url"]))
+    print("%d shown of %d sentences of up to %d words.%s" % (
+        min(len(found), a.limit), len(found), a.max,
+        " Read each in context with: show ID --context 1" if found else " Try a related word, or a higher --max."))
+    print(NOTICE)
+
+
+# ------------------------------------------------- Persian and Arabic originals
+
+ORIGINALS = DATA / "originals.jsonl.gz"
+ARABIC = re.compile("[\u0621-\u064a\u0671-\u06d3]")
+LETTERS = str.maketrans("يىئكةۀأإآٱؤ۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "یییکههااااو01234567890123456789")
+_originals = []
+
+
+def letters(s):
+    """Persian or Arabic without vowel marks, with one form for letters that keyboards write in two ways."""
+    s = re.sub("[\u064b-\u065f\u0670\u0640\u200b-\u200f\u2060\u0621]", "", unicodedata.normalize("NFKC", s))
+    return squash(re.sub(r"[\W_]+", " ", s.translate(LETTERS)))
+
+
+def originals():
+    """(stretches in order, English id -> place in that list). A stretch pairs a few paragraphs of each language."""
+    if not _originals:
+        found, where, work = [], {}, None
+        if ORIGINALS.exists():
+            with gzip.open(str(ORIGINALS), "rt", encoding="utf-8") as f:
+                for line in f:
+                    x = json.loads(line)
+                    if "work" in x:
+                        work = x
+                        continue
+                    x["work"], x["title"] = work["work"], work["title"]
+                    for i in x["en"]:
+                        where[i] = len(found)
+                    found.append(x)
+        _originals.extend((found, where))
+    return _originals
+
+
+def runs(words, n=8):
+    """Every run of n words; a shorter text counts as one run."""
+    return {tuple(words[i:i + n]) for i in range(max(1, len(words) - n + 1))}
+
+
+def twins(db, rows):
+    """(rows, is all of it there): the same English text in a book whose original is here, such as a prayer
+    that is also in Prayers and Meditations. Prayers share closing phrases, so most of the text has to agree."""
+    found, where = originals()
+    books = sorted({x["work"] for x in found})
+    if not rows or not books:
+        return [], False
+    each = [[x[0] for x in tokens(unnumbered(r["text"]))] for r in rows if not re.fullmatch(r"\(.*\)", r["text"])]
+    each = [p for p in each if len(p) > 3]  # not the author's name below a prayer
+    mine, out = set().union(*(runs(p) for p in each)), {}
+    for p in each:
+        for i in sorted(set(range(0, max(1, len(p) - 7), 8)) | {max(0, len(p) - 8)}):
+            for c in db.execute("select p.* from fts join passages p on p.rid=fts.rowid where fts match ? and p.slug in (%s)"
+                                % ",".join("?" * len(books)), ['"%s"' % " ".join(p[i:i + 8])] + books):
+                theirs = runs([x[0] for x in tokens(unnumbered(c["text"]))])
+                if c["id"] in where and (len(theirs & mine) >= .6 * min(len(theirs), len(mine))):
+                    out.setdefault((c["slug"], c["section"]), {})[c["seq"]] = (c, theirs & mine)
+    shared = lambda g: len(set().union(*(t for _, t in g.values())))
+    groups = []  # paragraphs that stand together, not the same rubric above another prayer
+    for g in out.values():
+        for k in sorted(g):
+            if groups and groups[-1][0] is g and k - max(groups[-1][1]) <= 3:
+                groups[-1][1][k] = g[k]
+            else:
+                groups.append((g, {k: g[k]}))
+    best = max((g for _, g in groups), key=shared) if groups else {}
+    if not best or shared(best) < .8 * len(mine):
+        return [], False
+    got = set().union(*(t for _, t in best.values()))
+    return [best[k][0] for k in sorted(best)], all(len(runs(p) & got) >= .6 * len(runs(p)) for p in each)
+
+
+def original_of(db, rows):
+    """(stretches, whether every match is certain, the rows they belong to)"""
+    found, where = originals()
+    complete = True
+    if not any(r["id"] in where for r in rows):
+        rows, complete = twins(db, rows)
+    at = sorted({where[r["id"]] for r in rows if r["id"] in where})
+    some, ids = [found[i] for i in at], {r["id"] for r in rows}
+    # A whole numbered prayer or extract is certain even where the lines within it are not.
+    whole = {k for k in {(x["work"], x["part"]) for x in some if x["part"] is not None}
+             if all(set(x["en"]) <= ids for x in found if (x["work"], x["part"]) == k)}
+    return some, complete and bool(some) and all(x["sure"] or (x["work"], x["part"]) in whole for x in some), rows
+
+
+def cmd_original(db, a):
+    """The Persian or Arabic text of an English passage, or the English of Persian or Arabic words."""
+    need_texts(db)
+    found, where = originals()
+    if not found:
+        die("the originals are missing from this copy; reinstall the plugin")
+    if not a.what:
+        print("Books with their Persian or Arabic original (the English of a few passages is matched with less certainty):")
+        names = {x["work"]: x["title"] for x in found}
+        for r in db.execute("select slug, title from works order by title"):
+            if r["slug"] in names:
+                mine = [x for x in found if x["work"] == r["slug"]]
+                n = sum(len(x["en"]) for x in mine)
+                print("  %s | %s | %d%% of passages matched with certainty" % (
+                    r["title"], names[r["slug"]], 100 * sum(len(x["en"]) for x in mine if x["sure"]) // max(1, n)))
+        return
+    if ARABIC.search(a.what):
+        return search_originals(db, a.what, a.limit)
+    r = find(db, a.what.rstrip("+"))
+    rows = [r]
+    if a.unit or a.what.endswith("+"):
+        rows = db.execute(SELECT + "where p.slug=? and p.unit=? order by p.seq", (r["slug"], r["unit"])).fetchall()
+    some, sure, used = original_of(db, rows)
+    print("%s\n%s\n" % (label(r), r["url"]))
+    if not some:
+        print("The original of this passage is not included. To see which books have theirs: original\n"
+              "The official Persian and Arabic library: %s/fa/library/" % NEW)
+        return
+    if used[0]["slug"] != r["slug"]:
+        print("The same words are in %s, where the original is:" % label(find(db, used[0]["id"])))
+    if not sure and len(some) == 1:  # show what stands on either side as well
+        i = found.index(some[0])
+        some = [x for x in found[max(0, i - 1):i + 2] if x["work"] == some[0]["work"]]
+    print("ORIGINAL | %s%s\n" % (some[0]["title"], "" if sure else
+          " | NOTE: the match is not certain. The passage is probably among these paragraphs; compare before quoting."))
+    for x in some:
+        for i, text in x["text"]:
+            print("[%s] %s\n" % (i, text))
+    more = [i for x in some for i in x["en"] if i not in [u["id"] for u in used]]
+    if sure and more:
+        print("These lines also cover the English of: " + " ".join("[%s]" % i for i in more))
+    print("%s/r/%s\n%s" % (NEW, some[0]["text"][0][0], NOTICE))
+
+
+def search_originals(db, words, limit=5):
+    want, hits = letters(words), []
+    parts = want.split()
+    for x in originals()[0]:
+        t = " %s " % letters(" ".join(p[1] for p in x["text"]))
+        whole = " %s " % want in t
+        if whole or len(parts) > 1 and all(" %s " % w in t for w in parts):
+            hits.append((not whole, len(t), x))
+    hits.sort(key=lambda h: h[:2])
+    exact = sum(not h[0] for h in hits)
+    print("%d passages with these words in this order%s\n" % (
+        exact, "" if exact else "; %d with all of them in another order" % len(hits)))
+    for _, _, x in hits[:limit]:
+        text = " ".join(p[1] for p in x["text"])
+        print("%s\n[%s] %s/r/%s" % (text[:600] + (" …" if len(text) > 600 else ""), x["text"][0][0], NEW, x["text"][0][0]))
+        for i in x["en"]:
+            r = find(db, i)
+            print("  %s%s\n  %s%s" % ("" if x["sure"] else "(match not certain) ", label(r), r["text"][:400],
+                                     " …" if len(r["text"]) > 400 else ""))
+        print()
+    print(NOTICE)
+    return exact
+
+
+def verify_original(db, pid, quote, span):
+    """Check a Persian or Arabic quotation against the passage with that id, in either language."""
+    found, where = originals()
+    i = where.get(pid, next((n for n, x in enumerate(found) if pid in [p[0] for p in x["text"]]), None))
+    if i is None:
+        die("no original with id " + pid)
+    near = [x for x in found[i:i + 1 + span] if x["work"] == found[i]["work"]]
+    hay, pos = " %s " % letters(" ".join(p[1] for x in near for p in x["text"])), 0
+    for p in [letters(p) for p in re.split(ELLIPSIS, quote) if letters(p)]:
+        n = hay.find(" %s " % p, pos)
+        if n < 0:
+            print("NOT VERBATIM: this part does not match %s:\n  %s" % (pid, p))
+            sys.exit(1)
+        pos = n + len(p) + 1
+    print("VERBATIM (letters; vowel marks and punctuation were not compared): %s\n%s/r/%s" % (
+        found[i]["title"], NEW, found[i]["text"][0][0]))
+
+
+# ---------------------------------------------------------------- topic guide
+
+def stem(w):
+    w = re.sub(r"(ies|ied)$", "y", w) if len(w) > 4 else w
+    return re.sub(r"(ing|ed|es|s|d|e)$", "", w) if len(w) > 3 else w
+
+
+def match_topics(q):
+    """Topics of the guide that a question touches, best first. Danger to life, then loss, outranks the rest."""
+    said = " %s " % " ".join(stem(w) for w in re.findall(r"\w+", re.sub(r"['‘’`]", "", fold(q))))
+    hits = []
+    if not GUIDE.exists():
+        return hits
+    for n, t in enumerate(json.loads(GUIDE.read_text(encoding="utf-8"))["topics"]):
+        keys = [fold(t["name"])] + t["words"]
+        got = [k for k in keys if " %s " % " ".join(stem(w) for w in re.findall(r"\w+", fold(k))) in said]
+        if got:
+            hits.append((-t.get("first", 0), -max(len(k.split()) for k in got), n, t))
+    return [h[3] for h in sorted(hits, key=lambda h: h[:3])]
+
+
+def from_phrase(text, at):
+    """The text from a phrase onward, at the start of the phrase as printed."""
+    want, t = [x[0] for x in tokens(at)], tokens(text)
+    for i in range(len(t) - len(want) + 1):
+        if [x[0] for x in t[i:i + len(want)]] == want:
+            return text[t[i][1]:]
+
+
+def cmd_topic(db, a):
+    need_texts(db)
+    guide = json.loads(GUIDE.read_text(encoding="utf-8"))["topics"]
+    if not a.words:
+        for g in dict.fromkeys(t["group"] for t in guide):
+            print("%s: %s" % (g, "; ".join(t["name"] for t in guide if t["group"] == g)))
+        return
+    q = " ".join(a.words)
+    found = match_topics(q)
+    if not found:
+        print("No topic in the guide fits. Use: search \"%s\"" % q)
+        return
+    t = found[0]
+    print("TOPIC: %s\nChosen for this plugin as a starting point. Not an official selection.\n" % t["name"])
+    if t.get("care"):
+        print("CARE (guidance for the assistant, not a text of the Faith): %s\n" % t["care"])
+    for p in t["passages"]:
+        r = dict(find(db, p["id"]))
+        r["text"] = unnumbered(r["text"])
+        if p.get("at"):
+            r["text"] = "[STARTS PARTWAY: run show %s for the beginning] …%s" % (r["id"], from_phrase(r["text"], p["at"]))
+        emit(r, a.chars)
+    if found[1:]:
+        print("Also related: " + "; ".join(x["name"] for x in found[1:5]))
     print(NOTICE)
 
 
@@ -1043,6 +1406,8 @@ def cmd_show(db, a):
 
 
 def cmd_verify(db, a):
+    if ARABIC.search(a.quote):
+        return verify_original(db, a.id.strip("[]"), a.quote, a.span)
     r = find(db, a.id)
     rows = db.execute("select text from passages where slug=? and seq between ? and ? order by seq",
                       (r["slug"], r["seq"], r["seq"] + a.span)).fetchall()
@@ -1228,6 +1593,11 @@ def check_part(db, part):
 
 def cmd_check(db, a):
     need_texts(db)
+    if ARABIC.search(a.quote):
+        if not search_originals(db, a.quote, 3):
+            print("Not found word for word in the 18 originals included here. It may be from another Tablet: "
+                  "look at %s/fa/library/" % NEW)
+        return
     parts = [p for p in re.split(ELLIPSIS, a.quote) if p.strip(" \"“”.,;")]
     if not parts:
         die("empty quotation")
@@ -1290,17 +1660,171 @@ class Calendar:
         return sorted(out, key=lambda e: (e[0], e[2]))
 
 
-def show_event(e):
+def solar(when):
+    """Declination of the sun (radians) and equation of time (minutes) at a UTC time. NOAA's method."""
+    t = ((when - datetime.datetime(2000, 1, 1, 12)).total_seconds() / 86400) / 36525
+    sin, cos, rad = math.sin, math.cos, math.radians
+    mean = rad((280.46646 + t * (36000.76983 + t * 0.0003032)) % 360)
+    anom = rad(357.52911 + t * (35999.05029 - 0.0001537 * t))
+    ecc = 0.016708634 - t * (0.000042037 + 0.0000001267 * t)
+    centre = (sin(anom) * (1.914602 - t * (0.004817 + 0.000014 * t)) + sin(2 * anom) * (0.019993 - 0.000101 * t)
+              + sin(3 * anom) * 0.000289)
+    node = rad(125.04 - 1934.136 * t)
+    long = mean + rad(centre - 0.00569 - 0.00478 * sin(node))
+    tilt = rad(23 + (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60 + 0.00256 * cos(node))
+    y = math.tan(tilt / 2) ** 2
+    eq = 4 * math.degrees(y * sin(2 * mean) - 2 * ecc * sin(anom) + 4 * ecc * y * sin(anom) * cos(2 * mean)
+                          - 0.5 * y * y * sin(4 * mean) - 1.25 * ecc * ecc * sin(2 * anom))
+    return math.asin(sin(tilt) * sin(long)), eq
+
+
+class Place:
+    """Sunrise, noon and sunset for one place, worked out here without internet access."""
+
+    def __init__(self, lat, lon, zone=None, name=None):
+        self.lat, self.lon, self.zone, self.name = lat, lon, zone, name or "%.2f, %.2f" % (lat, lon)
+        self.tz = None  # the computer's own time zone
+        if zone:
+            try:
+                from zoneinfo import ZoneInfo
+                self.tz = ZoneInfo(zone)
+            except Exception:
+                die("unknown time zone '%s'. Use a name such as Europe/London (on Windows, first run: "
+                    "pip install tzdata)" % zone)
+
+    def local(self, utc):
+        return utc.replace(tzinfo=datetime.timezone.utc).astimezone(self.tz)
+
+    def sun(self, d):
+        """(sunrise, noon, sunset) in local time for a date; sunrise and sunset are None when the sun
+        does not rise or set that day."""
+        for solar_day in (d, d - DAY, d + DAY):  # near the date line the two dates can differ
+            base = datetime.datetime.combine(solar_day, datetime.time())
+
+            def event(side):
+                m = 720 - 4 * self.lon
+                for _ in range(4):
+                    dec, eq = solar(base + datetime.timedelta(minutes=m))
+                    if side:
+                        lat = math.radians(self.lat)
+                        c = (math.cos(math.radians(90.833)) / (math.cos(lat) * math.cos(dec))
+                             - math.tan(lat) * math.tan(dec))
+                        if abs(c) > 1:
+                            return None
+                    m = 720 - 4 * (self.lon + (side * math.degrees(math.acos(c)) if side else 0)) - eq
+                return self.local(base + datetime.timedelta(minutes=m))
+            noon = event(0)
+            if noon.date() == d:
+                return event(1), noon, event(-1)
+
+
+def clock(t):
+    if t is None:
+        return "none"
+    t += datetime.timedelta(seconds=30)
+    return "%d:%02d %s" % (t.hour % 12 or 12, t.minute, "am" if t.hour < 12 else "pm")
+
+
+def the_place(a):
+    """The place given on the command line, or the one saved with 'place'."""
+    if a.at:
+        m = re.match(r"^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$", a.at)
+        if not m or abs(float(m.group(1))) > 90 or abs(float(m.group(2))) > 180:
+            die("give the place as latitude,longitude in degrees, such as --at=51.51,-0.13 (south and west are negative)")
+        p = Place(float(m.group(1)), float(m.group(2)), a.tz, a.name)
+    elif PLACE.exists():
+        p = Place(**json.loads(PLACE.read_text(encoding="utf-8")))
+    else:
+        return None
+    off = p.local(datetime.datetime(2027, 1, 1)).utcoffset().total_seconds() / 3600
+    p.odd = abs((off - p.lon / 15 + 12) % 24 - 12) > 3.5
+    if p.odd:
+        print("NOTE: the time zone does not seem to fit this place. Check both, and use --tz.\n")
+    return p
+
+
+SUN_NOTE = "Times are calculated for a level horizon and may differ from local tables by a minute or two."
+
+
+def cmd_place(db, a):
+    if a.forget:
+        if PLACE.exists():
+            PLACE.unlink()
+        print("No place is saved.")
+        return
+    p = the_place(a)
+    if not p:
+        print("No place is saved. Use: place --at=LATITUDE,LONGITUDE --tz Area/City --name \"Town\"")
+        return
+    if p.odd:
+        die("not saved")
+    if a.at:
+        PLACE.parent.mkdir(parents=True, exist_ok=True)
+        PLACE.write_text(json.dumps({"lat": p.lat, "lon": p.lon, "zone": p.zone, "name": p.name}, ensure_ascii=False),
+                         encoding="utf-8")
+        print("Saved on this computer only: " + str(PLACE))
+    rise, noon, down = p.sun(datetime.date.today())
+    print("%s (%.2f, %.2f; %s). Today: sunrise %s, noon %s, sunset %s\n%s" % (
+        p.name, p.lat, p.lon, p.zone or "this computer's time zone", clock(rise), clock(noon), clock(down), SUN_NOTE))
+
+
+def cmd_fast(db, a):
+    """Sunrise and sunset for each day of the Fast."""
+    c, p = Calendar(), the_place(a)
+    if not p:
+        die("give the place: fast --at=LATITUDE,LONGITUDE --tz Area/City --name \"Town\"")
+    today = datetime.date.today()
+    year = a.year or today.year + (today > c.day(today.year - 1844, 19, 19))
+    y = year if year < 1000 else year - 1844
+    if y not in c.years:
+        die("the published dates cover 172 to 221 B.E. (2016 to 2065 for the Fast)")
+    days = []
+    for n in range(1, 20):
+        d = c.day(y, 19, n)
+        rise, _, down = p.sun(d)
+        days.append((n, d, rise, down))
+    title = "The Fast, %d B.E. (%d)" % (y, days[0][1].year)
+    shift = days[0][2] and days[-1][2] and days[0][2].utcoffset() != days[-1][2].utcoffset()
+    notes = ["Fasting is from sunrise to sunset.", SUN_NOTE, "Dates: " + c.source]
+    if shift:
+        notes.insert(1, "The clocks change during the Fast. The times allow for it.")
+    if any(r is None or s is None for _, _, r, s in days):
+        notes.insert(0, "On some days the sun does not rise or set here. Ask the National Spiritual Assembly what to observe.")
+    table = [(str(n), nice(d), clock(r), clock(s)) for n, d, r, s in days]
+    if a.save:
+        path = new_file(a.save, a.force)
+        if path.suffix.lower() != ".html":
+            die("name the file .html")
+        esc = html.escape
+        body = "<h1>%s</h1>\n<p class=\"sub\">%s</p>\n<table><tr><th>Day</th><th>Date</th><th>Sunrise</th><th>Sunset</th></tr>\n%s</table>\n<div class=\"src\">%s</div>" % (
+            esc(title), esc(p.name), "\n".join("<tr>%s</tr>" % "".join("<td>%s</td>" % esc(x) for x in row) for row in table),
+            "".join("<p>%s</p>" % esc(x) for x in notes))
+        path.write_text(PAGE % (esc(title), body), encoding="utf-8")
+        print("Saved to %s" % path)
+        return
+    print("%s, %s\n\nDay  %-21s %-9s %s" % (title, p.name, "Date", "Sunrise", "Sunset"))
+    for row in table:
+        print("%3s  %-21s %-9s %s" % row)
+    print("\n" + "\n".join(notes))
+
+
+def show_event(e, place=None):
     when = nice(e[0]) + (" to " + nice(e[1]) if e[1] != e[0] else "")
-    print("%-21s %s%s" % (when, e[2], " | " + e[3] if e[3] else ""))
+    fast = e[2] == "The Fast"  # it begins in the morning; everything else begins the evening before
+    at = (place.sun(e[0])[0] if fast else place.sun(e[0] - DAY)[2]) if place else None
+    print("%-21s %s%s%s" % (when, e[2], " | " + e[3] if e[3] else "", " | begins at %s, %s on %s" % (
+        "sunrise" if fast else "sunset", clock(at), nice(e[0] if fast else e[0] - DAY)) if at else ""))
 
 
-def ics(events, source):
+def ics(events, source, place=None):
     def esc(s):
         return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
     out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//bahai-library//calendar//EN"]
     for first, last, title, note in events:
-        about = "Begins at sunset on %s. %sDates: %s" % (nice(first - DAY), re.sub(r" \[.*?\]", "", note[:1].upper() + note[1:]) + ". " if note else "", source)
+        fast = title == "The Fast"
+        at = (place.sun(first)[0] if fast else place.sun(first - DAY)[2]) if place else None
+        about = "Begins at %s%s on %s. %sDates: %s" % ("sunrise" if fast else "sunset", ", %s in %s," % (
+            clock(at), place.name) if at else "", nice(first if fast else first - DAY), re.sub(r" \[.*?\]", "", note[:1].upper() + note[1:]) + ". " if note else "", source)
         uid = "%s-%s@bahai-library" % (first.isoformat(), re.sub(r"\W+", "-", fold(title)))
         out += ["BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:20150321T000000Z",
                 "DTSTART;VALUE=DATE:" + first.strftime("%Y%m%d"), "DTEND;VALUE=DATE:" + (last + DAY).strftime("%Y%m%d"),
@@ -1328,7 +1852,7 @@ def new_file(name, force):
 
 
 def cmd_calendar(db, a):
-    c = Calendar()
+    c, place = Calendar(), the_place(a)
     when = a.when or datetime.date.today().isoformat()
     if re.match(r"^\d{3,4}$", when):
         n = int(when)
@@ -1346,24 +1870,27 @@ def cmd_calendar(db, a):
         print("%s, until sunset: %s" % (nice(d), c.name(now)))
         if d + DAY <= datetime.date(2065, 3, 19):
             print("From sunset that evening: %s" % c.name(c.badi(d + DAY)))
+        if place:
+            rise, noon, down = place.sun(d)
+            print("%s: sunrise %s, noon %s, sunset %s" % (place.name, clock(rise), clock(noon), clock(down)))
         ahead = [e for y in (now[0], now[0] + 1) if y in c.years for e in c.events(y) if e[1] >= d]
         on = [e for e in ahead if e[0] <= d]
         if on:
             print("\nOn this day:")
             for e in on:
-                show_event(e)
+                show_event(e, place)
         later = [e for e in ahead if e[0] > d]
         events = [e for e in later if "Feast" in e[2]][:3] + [e for e in later if "Feast" not in e[2]][:4]
         events.sort()
         print("\nComing up:")
     if a.ics:
         path = new_file(a.ics, a.force)
-        path.write_bytes(ics(events, c.source).encode("utf-8"))
+        path.write_bytes(ics(events, c.source, place).encode("utf-8"))
         print("Saved %d dates to %s" % (len(events), path))
     else:
         for e in events:
-            show_event(e)
-    print("\nEach day begins at sunset on the evening before the date shown.\nDates: " + c.source)
+            show_event(e, place)
+    print("\nEach day begins at sunset on the evening before the date shown.%s\nDates: %s" % ("\n" + SUN_NOTE if place else "", c.source))
 
 
 # ---------------------------------------------------------------- handouts
@@ -1377,7 +1904,10 @@ h1{font-size:1.7em;line-height:1.25;font-weight:normal;text-align:center;margin:
 .sub{text-align:center;color:#555;margin:0 0 2.2em}
 h2{font-size:1.1em;font-weight:normal;letter-spacing:.04em;border-bottom:1px solid #bbb;padding-bottom:.25em;margin:2.2em 0 1em}
 .item{margin:0 0 1.8em}.item p{margin:0 0 .7em}.item .by{font-size:.85em;color:#555;text-align:right;margin:0}
+.orig{font-family:"Geeza Pro","Noto Naskh Arabic","Traditional Arabic","Times New Roman",serif;font-size:1.12em;line-height:1.95}
+.note{margin:0 0 .8em;color:#333;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:.88em}
 p,.by{orphans:3;widows:3}h2{break-after:avoid}.by{break-before:avoid}
+table{border-collapse:collapse;margin:0 auto}td,th{padding:.28em 1.1em;border-bottom:1px solid #ccc;text-align:left;font-weight:normal}th{color:#555}
 .src{font-size:.8em;line-height:1.5;color:#444;border-top:1px solid #bbb;margin-top:3em;padding-top:1em}
 .src ol{padding-left:1.4em}.src a{color:inherit;overflow-wrap:anywhere}
 @media print{body{margin:0 auto}@page{margin:2cm}}
@@ -1388,10 +1918,21 @@ p,.by{orphans:3;widows:3}h2{break-after:avoid}.by{break-before:avoid}
 
 
 def passage_unit(db, pid):
-    """(row, paragraphs) for ID, or for the whole prayer or extract when written ID+."""
+    """(row, paragraphs) for ID, for the whole prayer or extract when written ID+, or for part of a
+    passage when written ID::exact words."""
+    pid, _, part = pid.partition("::")
     r = find(db, pid.rstrip("+"))
     if r["author"] in (None, EDITORIAL, ENCLOSURE, SEE_HEADING):
         die("%s has no confirmed author (%s), so it cannot go in a handout" % (r["id"], r["author"] or "unresolved"))
+    if part:
+        want, t = [x[0] for x in tokens(part)], tokens(r["text"])
+        for i in range(len(t) - len(want) + 1 if want else 0):
+            if [x[0] for x in t[i:i + len(want)]] == want:  # copied from the library, not from what was typed
+                start, end = t[i][1], t[i + len(want) - 1][2]
+                full = re.match(r"[.!?]", r["text"][end:])
+                begins = re.search(r"(?:^|[.!?:][”’]?\s|[“‘])$", unnumbered(r["text"][:start]) if i else "")
+                return r, [("" if begins else "… ") + r["text"][start:end] + (full.group() if full else " …")]
+        die("these words are not in %s: %s" % (r["id"], part))
     if not pid.endswith("+"):
         return r, [unnumbered(r["text"])]
     rows = db.execute("select text, citation from passages where slug=? and unit=? order by seq",
@@ -1411,11 +1952,16 @@ def cmd_handout(db, a):
     out.append("<h1>%s</h1>" % esc(a.title) if web else "# %s\n" % a.title)
     if a.subtitle:
         out.append('<p class="sub">%s</p>' % esc(a.subtitle) if web else "%s\n" % a.subtitle)
-    words = 0
+    words, noted, without = 0, False, []
     for item in a.items:
         if item.startswith("#"):
             head = item.lstrip("# ")
             out.append("<h2>%s</h2>" % esc(head) if web else "## %s\n" % head)
+            continue
+        if item.startswith("~"):
+            noted, words = True, words + len(item.split())
+            lines = [x.strip() for x in item.lstrip("~ ").split("\n") if x.strip()]
+            out.append("".join('<p class="note">%s</p>' % esc(x) for x in lines) if web else "\n\n".join(lines) + "\n")
             continue
         r, paras = passage_unit(db, item)
         words += sum(len(p.split()) for p in paras)
@@ -1423,14 +1969,26 @@ def cmd_handout(db, a):
             ", p. " + r["page"] if r["page"] else "")
         who = r["author"] + (" (from the record of a talk)" if r["slug"] in TALKS and r["author"] == AB else "")
         src.append((who, place, r["url"]))
+        first = []
+        if a.original:
+            some, sure, _ = original_of(db, [r] if not item.endswith("+") else db.execute(
+                "select * from passages where slug=? and unit=? order by seq", (r["slug"], r["unit"])).fetchall())
+            if sure and "::" not in item and all(set(x["en"]) <= {u["id"] for u in _} for x in some):
+                first = [unnumbered(p[1]) for x in some for p in x["text"] if not re.fullmatch(r"[\W\d_]*", p[1])]
+                paras = ["\u200f" + p for p in first] + paras if not web else paras
+            else:
+                without.append(r["id"])
         if web:
             out.append('<div class="item">%s\n<p class="by">%s [%d]</p></div>' % (
-                "\n".join("<p>%s</p>" % esc(p) for p in paras), esc(who), len(src)))
+                "\n".join(['<p class="orig" dir="rtl" lang="fa">%s</p>' % esc(p) for p in first]
+                          + ["<p>%s</p>" % esc(p) for p in paras]), esc(who), len(src)))
         else:
             out.append("\n>\n".join("> " + re.sub(r"([*_])", r"\\\1", p) for p in paras) + "\n>\n> — %s [%d]\n" % (who, len(src)))
     if not src:
         die("no passages given")
     notice = NOTICE.split(". ")[0] + ". Reproduced for non-commercial use from the Bahá’í Reference Library."
+    if noted:
+        notice = "Only the numbered passages are from the Bahá’í Writings. The other words were written for this page. " + notice
     if web:
         out.append('<div class="src"><p>Sources</p><ol>%s</ol><p>%s</p></div>' % ("".join(
             '<li>%s, <i>%s</i><br><a href="%s">%s</a></li>' % (esc(w), esc(p), esc(u), esc(u)) for w, p, u in src), esc(notice)))
@@ -1440,6 +1998,9 @@ def cmd_handout(db, a):
     body = "\n".join(out)
     path.write_text(PAGE % (esc(a.title), body) if web else body, encoding="utf-8")
     print("Saved %d passages (%d words, about %d min read aloud) to %s" % (len(src), words, max(1, round(words / 130)), path))
+    if without:
+        print("In English only: %s. Either the original is not included, or the match is not certain, or only part of the "
+              "passage is quoted." % " ".join(without))
 
 
 def cmd_works(db, a):
@@ -1491,6 +2052,9 @@ def main():
     p = sub.add_parser("sync", help="download or update texts")
     p.add_argument("what", nargs="*", help="core (default), messages, archive, all, or an older-site slug")
     p.add_argument("--force", action="store_true")
+    p = sub.add_parser("news", help="new messages and changed texts on bahai.org (needs internet access)")
+    p.add_argument("--get", action="store_true", help="download them")
+    p.add_argument("--latest", type=int, default=5, help="how many of the latest messages to list")
     p = sub.add_parser("search", help="find passages; quote a phrase to match it exactly")
     p.add_argument("query")
     p.add_argument("--author")
@@ -1500,6 +2064,13 @@ def main():
     p.add_argument("--any", action="store_true", help="match any word instead of all")
     p.add_argument("--limit", type=int, default=8)
     p.add_argument("--chars", type=int, default=700)
+    p = sub.add_parser("topic", help="chosen passages on a life question, such as grief or forgiveness")
+    p.add_argument("words", nargs="*", help="a topic, or the question itself (leave out to list the topics)")
+    p.add_argument("--chars", type=int, default=1300)
+    p = sub.add_parser("short", help="short complete sentences on a theme, to memorize or put on a card")
+    p.add_argument("query")
+    p.add_argument("--max", type=int, default=20, help="most words in a sentence")
+    p.add_argument("--limit", type=int, default=12)
     p = sub.add_parser("show", help="full passage by id")
     p.add_argument("id")
     p.add_argument("--context", type=int, default=0, help="paragraphs before and after")
@@ -1508,17 +2079,37 @@ def main():
     p.add_argument("id")
     p.add_argument("quote")
     p.add_argument("--span", type=int, default=3, help="following paragraphs the quote may run into")
+    p = sub.add_parser("original", help="the Persian or Arabic of a passage, or the English of Persian or Arabic words")
+    p.add_argument("what", nargs="?", help="a passage id (ID+ for the whole prayer or extract), or words in Persian or "
+                   "Arabic (leave out to list the books)")
+    p.add_argument("--unit", action="store_true", help="the whole prayer or extract")
+    p.add_argument("--limit", type=int, default=5)
     p = sub.add_parser("check", help="is this a real quotation? searches the whole library for it")
     p.add_argument("quote")
     p = sub.add_parser("calendar", help="Bahá'í date, Feasts and Holy Days")
     p.add_argument("when", nargs="?", help="YYYY-MM-DD, or a year such as 2027 or 184 (default: today)")
     p.add_argument("--ics", metavar="FILE", help="save the dates for a phone or computer calendar")
     p.add_argument("--force", action="store_true", help="replace an existing file")
+    spots = [p]
+    p = sub.add_parser("fast", help="sunrise and sunset for each day of the Fast")
+    p.add_argument("year", nargs="?", type=int, help="such as 2027 or 183 (default: the next Fast)")
+    p.add_argument("--save", metavar="FILE", help="write a page for printing (.html)")
+    p.add_argument("--force", action="store_true", help="replace an existing file")
+    spots.append(p)
+    p = sub.add_parser("place", help="remember a place for sunset times, on this computer only")
+    p.add_argument("--forget", action="store_true")
+    spots.append(p)
+    for p in spots:
+        p.add_argument("--at", metavar="LAT,LON", help="a place in degrees, such as --at=51.51,-0.13")
+        p.add_argument("--tz", help="its time zone, such as Europe/London (default: this computer's)")
+        p.add_argument("--name", help="its name, for the output")
     p = sub.add_parser("handout", help="write passages to a page for printing")
     p.add_argument("file", help="name ending in .html or .md")
-    p.add_argument("items", nargs="+", help="passage ids in order; ID+ for a whole prayer; '# Words' for a heading")
+    p.add_argument("items", nargs="+", help="passage ids in order; ID+ for a whole prayer; \"ID::exact words\" "
+                   "for part of one; '# Words' for a heading; '~ Words' for your own notes")
     p.add_argument("--title", required=True)
     p.add_argument("--subtitle")
+    p.add_argument("--original", action="store_true", help="print the Persian or Arabic above the English where it is included")
     p.add_argument("--force", action="store_true", help="replace an existing file")
     p = sub.add_parser("bundle", help="maintainers: rebuild the texts that ship with the plugin")
     p.add_argument("--partial", action="store_true")

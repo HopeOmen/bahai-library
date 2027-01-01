@@ -1,4 +1,7 @@
 """Offline tests with invented sample text. Run: python3 -m unittest discover tests"""
+import datetime
+import json
+import os
 import shutil
 import subprocess
 import sys
@@ -252,6 +255,146 @@ class Query(unittest.TestCase):
         self.assertEqual(b.parse_query('"grief"'), ([["grief"]], {}))
         self.assertEqual(b.parse_query("climate change")[0][0][0], "climate change")
         self.assertEqual(b.parse_query("to be")[0], [["to"], ["be"]])
+
+
+class ShortQuotations(unittest.TestCase):
+    def test_sentences_are_whole(self):
+        self.assertEqual(b.sentences("12. O Son of Dawn! Rise. He said: “Be kind.” Then go; be glad."),
+                         ["O Son of Dawn!", "Rise.", "He said: “Be kind.”", "Then go; be glad."])
+
+    def test_headings_of_talks_are_not_the_speaker(self):
+        texts = ["12 April 1912", "Talk at Studio Hall 1219 Connecticut Avenue, Washington, D.C.", "Notes by A. Writer",
+                 "From Stenographic Notes", "Talk to him with love and he will listen to you, for kindness opens hearts."]
+        r = [{"text": t, "author": b.AB} for t in texts]
+        b.talk_headings("promulgation-universal-peace", r)
+        self.assertEqual([x["author"] for x in r], [b.EDITORIAL] * 4 + [b.AB])
+
+
+class Originals(unittest.TestCase):
+    def setUp(self):
+        if not b.ORIGINALS.exists():
+            self.skipTest("originals not built")
+        self.found, self.where = b.originals()
+
+    def test_pairs_by_printed_number(self):
+        x = self.found[self.where["590841570"]]  # Hidden Words, Arabic no. 5
+        self.assertTrue(x["sure"])
+        self.assertIn(b.letters("احببنی لأحبّک"), b.letters(x["text"][1][1]))
+
+    def test_spelling_of_letters_is_forgiven_and_words_are_not(self):
+        self.assertEqual(b.letters("همه بار يك داريد"), b.letters("همه بار یک دارید"))
+        self.assertEqual(b.letters("حقّ"), b.letters("حق"))
+        self.assertNotEqual(b.letters("لن احبّک"), b.letters("احبّک"))
+
+    def test_every_pair_names_known_passages_once(self):
+        ids = [i for x in self.found for i in x["en"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertGreater(sum(len(x["en"]) for x in self.found if x["sure"]) / len(ids), .85)
+
+
+class WithLibrary(unittest.TestCase):
+    """Runs against the included texts, indexed in a folder of its own."""
+    @classmethod
+    def setUpClass(cls):
+        cls.home = tempfile.mkdtemp()
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.home)
+
+    def run_it(self, *args):
+        env = dict(os.environ, BAHAI_LIBRARY_HOME=self.home, PYTHONIOENCODING="utf-8")
+        r = subprocess.run([sys.executable, "-B", str(Path(b.__file__).resolve())] + list(args), env=env, cwd=self.home,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return r.stdout.decode("utf-8")
+
+    def test_a_shared_ending_is_not_the_same_prayer(self):
+        self.assertIn("not included", self.run_it("original", "568903061+"))
+
+    def test_a_prayer_is_found_in_the_book_it_comes_from(self):
+        out = self.run_it("original", "726904719+")
+        self.assertIn("اشهد یا الهی بأنّک خلقتنی لعرفانک", out)
+        self.assertNotIn("not certain", out)
+
+    def test_persian_quotations_are_checked(self):
+        self.assertIn("VERBATIM", self.run_it("verify", "867043958", "همه بار یک دارید"))
+        self.assertIn("NOT VERBATIM", self.run_it("verify", "867043958", "همه بار دو دارید"))
+        self.assertIn("Not found", self.run_it("check", "بنی آدم اعضای یکدیگرند"))
+
+    def test_letters_are_filed_under_their_own_number(self):
+        out = self.run_it("sections", "selections-writings-abdul-baha")
+        for n in ("No. 19", "No. 20", "No. 226", "No. 227"):
+            self.assertIn(n, out)
+
+    def test_handout_prints_both_languages_and_marks_notes(self):
+        out = self.run_it("handout", "a.md", "--title", "T", "--original", "867043958", "~ A note.")
+        page = (Path(self.home) / "a.md").read_text(encoding="utf-8")
+        self.assertIn("Saved 1 passages", out)
+        for words in ("همه بار یک دارید", "Ye are the fruits of one tree", "A note."):
+            self.assertIn(words, page)
+
+
+class SunTimes(unittest.TestCase):
+    """Reference values: U.S. Naval Observatory, aa.usno.navy.mil."""
+
+    def at(self, lat, lon, zone, day):
+        try:
+            p = b.Place(lat, lon, zone)
+        except SystemExit:
+            self.skipTest("no time zone data on this computer")
+        return [b.clock(t) for t in p.sun(datetime.date.fromisoformat(day))]
+
+    def test_sunrise_and_sunset(self):
+        self.assertEqual(self.at(40.71, -74.01, "America/New_York", "2027-03-02")[::2], ["6:29 am", "5:48 pm"])
+        self.assertEqual(self.at(51.51, -0.13, "Europe/London", "2027-03-02")[0], "6:44 am")
+
+    def test_date_line_and_polar_night(self):
+        self.assertTrue(self.at(-13.83, -171.77, "Pacific/Apia", "2027-01-01")[0].startswith("6:0"))
+        self.assertEqual(self.at(69.65, 18.96, "Europe/Oslo", "2026-12-21")[::2], ["none", "none"])
+
+
+class Bundle(unittest.TestCase):
+    def test_files_are_small_enough_for_a_plugin_directory(self):
+        self.assertTrue(b.parts())
+        for p in b.DATA.iterdir():
+            self.assertLess(p.stat().st_size, 5 * 1024 * 1024, p.name)
+
+
+class TopicGuide(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.topics = json.loads(b.GUIDE.read_text(encoding="utf-8"))["topics"]
+        cls.texts = {}
+        items = b.bundled()
+        next(items)
+        for item in items:
+            for r in item["rows"]:
+                r = dict(zip(b.ROW_KEYS, r))
+                cls.texts.setdefault(r["id"], r)
+
+    def test_every_passage_exists_and_has_a_confirmed_author(self):
+        self.assertEqual(len({t["name"] for t in self.topics}), len(self.topics))
+        for t in self.topics:
+            for p in t["passages"]:
+                r = self.texts.get(p["id"])
+                self.assertIsNotNone(r, (t["name"], p["id"]))
+                self.assertNotIn(r["author"], (None, b.EDITORIAL, b.ENCLOSURE, b.SEE_HEADING), (t["name"], p["id"]))
+                if "at" in p:
+                    self.assertTrue(b.from_phrase(r["text"], p["at"]), (t["name"], p["id"]))
+
+    def test_questions_reach_the_right_topic(self):
+        for q, name in (("my father died last week", "Grief and loss"), ("I can’t forgive my sister", "Forgiving others"),
+                        ("how do I stop worrying", "Fear and anxiety"), ("lost my job", "Work"),
+                        ("what about climate change", "Environment"), ("raising our kids", "Raising children")):
+            self.assertEqual(b.match_topics(q)[0]["name"], name, q)
+        self.assertEqual(b.match_topics("birthday cake"), [])
+
+    def test_danger_comes_first(self):
+        for q, name in (("marriage is hard and my husband hits me", "Abuse and violence at home"),
+                        ("so tired and sad, I don’t want to live", "Suicide"), ("I want to end my life", "Suicide")):
+            t = b.match_topics(q)[0]
+            self.assertEqual(t["name"], name, q)
+            self.assertIn("crisis line", t["care"])
 
 
 if __name__ == "__main__":

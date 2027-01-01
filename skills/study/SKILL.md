@@ -1,6 +1,6 @@
 ---
 name: study
-description: This skill should be used when the user runs /bahai-library:study or asks for a "Bahá'í study guide", "deepening materials", a "devotional program", "readings for a devotional gathering", "readings for a Feast or Holy Day", or a talk outline based on the Bahá'í Writings.
+description: This skill should be used when the user runs /bahai-library:study or asks for a "Bahá'í study guide", "deepening materials", a "devotional program", "readings for a devotional gathering", or "readings for a Feast or Holy Day" based on the Bahá'í Writings. For a talk use the talk skill, and for a children's class the childrens-class skill.
 argument-hint: "[topic or occasion] [length or audience]"
 ---
 
@@ -14,7 +14,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/bahai-writings/references/sourcing.md` unless
 
 ## Gather passages
 
-Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bahai.py" search "WORDS"` several times with varied vocabulary. Use `--author` to draw on different sources and `--kind compilation` to find extracts already gathered on the topic. Read each candidate with `show ID --context 2`, and `verify` every quotation used.
+Start with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bahai.py" topic "SUBJECT"`, which has chosen passages for about 65 subjects. Then run `search "WORDS"` several times with varied vocabulary. Use `--author` to draw on different sources and `--kind compilation` to find extracts already gathered on the topic. Read each candidate with `show ID --context 2`, and `verify` every quotation used.
 
 ## Study guide
 
@@ -50,7 +50,7 @@ When the result is to be printed, shared or read from, build it with the script.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bahai.py" handout "feast.html" --title "Feast of Sulṭán" --subtitle "19 January 2027" "# Opening prayer" 643455944+ "# Readings" 986635113 715034234 "# Closing prayer" 044572770+
 ```
 
-Arguments in quotation marks that begin with `#` are headings. `ID+` gives the whole prayer or extract, and `ID` a single paragraph. Use `.html` to print and `.md` to edit. Authors, sources and the copyright notice are added. The command reports the reading time. Read every passage in full before including it, and check that each begins and ends well when read alone.
+Arguments in quotation marks that begin with `#` are headings. `ID+` gives the whole prayer or extract, `ID` a single paragraph, and `"ID::exact words"` part of one. Arguments that begin with `~` are notes in your own words, printed in a different style. Use `.html` to print and `.md` to edit. Authors, sources and the copyright notice are added. The command reports the reading time. Read every passage in full before including it, and check that each begins and ends well when read alone.
 
 Do not present any program as an official or required form. Devotional gatherings have no set ritual.
 

@@ -1,0 +1,2272 @@
+{
+ "about": "Starting points for everyday questions. Passages are named by id only; their words come from data/texts.jsonl.gz. 'care' is guidance for the assistant, not a text of the Faith. The selection was made for this plugin and has no official standing.",
+ "topics": [
+  {
+   "name": "Grief and loss",
+   "group": "Comfort and hardship",
+   "first": 1,
+   "words": [
+    "grief",
+    "grieving",
+    "bereavement",
+    "bereaved",
+    "mourning",
+    "loss of a",
+    "loss of my",
+    "lost someone",
+    "miscarriage",
+    "stillborn",
+    "stillbirth",
+    "lost my mother",
+    "lost my father",
+    "lost my mum",
+    "lost my mom",
+    "lost my dad",
+    "lost my husband",
+    "lost my wife",
+    "lost my son",
+    "lost my daughter",
+    "lost my child",
+    "lost my baby",
+    "lost my brother",
+    "lost my sister",
+    "lost my friend",
+    "lost my parents",
+    "lost his mother",
+    "lost his father",
+    "lost his mum",
+    "lost his mom",
+    "lost his dad",
+    "lost his husband",
+    "lost his wife",
+    "lost his son",
+    "lost his daughter",
+    "lost his child",
+    "lost his baby",
+    "lost his brother",
+    "lost his sister",
+    "lost his friend",
+    "lost his parents",
+    "lost her mother",
+    "lost her father",
+    "lost her mum",
+    "lost her mom",
+    "lost her dad",
+    "lost her husband",
+    "lost her wife",
+    "lost her son",
+    "lost her daughter",
+    "lost her child",
+    "lost her baby",
+    "lost her brother",
+    "lost her sister",
+    "lost her friend",
+    "lost her parents",
+    "funeral",
+    "condolence",
+    "sympathy",
+    "passed away",
+    "died",
+    "widow"
+   ],
+   "care": "Begin with a brief, warm sentence. One or two passages are enough. Offer a prayer from the heading \"The Departed\".",
+   "passages": [
+    {
+     "id": "674148173"
+    },
+    {
+     "id": "911224338"
+    },
+    {
+     "id": "364894388"
+    },
+    {
+     "id": "180495303"
+    },
+    {
+     "id": "011906548"
+    },
+    {
+     "id": "tab-251.gr7"
+    }
+   ]
+  },
+  {
+   "name": "Death and the next life",
+   "group": "Comfort and hardship",
+   "words": [
+    "death",
+    "dying",
+    "die",
+    "afterlife",
+    "life after death",
+    "next world",
+    "heaven",
+    "hell",
+    "immortality",
+    "funeral talk"
+   ],
+   "passages": [
+    {
+     "id": "674148173"
+    },
+    {
+     "id": "098486368",
+     "at": "Know thou of a truth that the soul, after its separation"
+    },
+    {
+     "id": "abl-52.gr2"
+    },
+    {
+     "id": "bwf-32.gr9"
+    },
+    {
+     "id": "241313484"
+    },
+    {
+     "id": "bwf-33.gr6"
+    },
+    {
+     "id": "tab-251.gr7"
+    },
+    {
+     "id": "048313746"
+    }
+   ]
+  },
+  {
+   "name": "Fear and anxiety",
+   "group": "Comfort and hardship",
+   "words": [
+    "fear",
+    "afraid",
+    "anxiety",
+    "anxious",
+    "worry",
+    "worried",
+    "stress",
+    "stressed",
+    "panic",
+    "nervous",
+    "overwhelmed"
+   ],
+   "care": "For lasting or severe anxiety, suggest a doctor or counsellor alongside any passage.",
+   "passages": [
+    {
+     "id": "787422362"
+    },
+    {
+     "id": "tab-610.gr2"
+    },
+    {
+     "id": "188071611"
+    },
+    {
+     "id": "943589668"
+    },
+    {
+     "id": "417066504"
+    },
+    {
+     "id": "503021283"
+    },
+    {
+     "id": "735803728"
+    }
+   ]
+  },
+  {
+   "name": "Sadness and discouragement",
+   "group": "Comfort and hardship",
+   "words": [
+    "sad",
+    "sadness",
+    "sorrow",
+    "unhappy",
+    "discouraged",
+    "discouragement",
+    "despondent",
+    "depressed",
+    "depression",
+    "failure",
+    "failing"
+   ],
+   "care": "For lasting low mood, suggest a doctor or counsellor alongside any passage. If there are signs of danger, follow the topic \"Suicide\".",
+   "passages": [
+    {
+     "id": "572973655"
+    },
+    {
+     "id": "tab-216.gr4"
+    },
+    {
+     "id": "606696514"
+    },
+    {
+     "id": "462847314"
+    },
+    {
+     "id": "ud-609.gr2"
+    },
+    {
+     "id": "735803728"
+    }
+   ]
+  },
+  {
+   "name": "Loneliness",
+   "group": "Comfort and hardship",
+   "words": [
+    "lonely",
+    "loneliness",
+    "alone",
+    "isolated",
+    "isolation",
+    "friendless"
+   ],
+   "passages": [
+    {
+     "id": "141137907"
+    },
+    {
+     "id": "326933756"
+    },
+    {
+     "id": "312164372"
+    },
+    {
+     "id": "084945209"
+    },
+    {
+     "id": "289429069"
+    },
+    {
+     "id": "246051385"
+    }
+   ]
+  },
+  {
+   "name": "Tests and suffering",
+   "group": "Comfort and hardship",
+   "words": [
+    "suffering",
+    "tests",
+    "trials",
+    "hardship",
+    "difficulty",
+    "difficulties",
+    "adversity",
+    "pain",
+    "calamity",
+    "why do we suffer",
+    "problem",
+    "problems"
+   ],
+   "passages": [
+    {
+     "id": "746355706"
+    },
+    {
+     "id": "019442004"
+    },
+    {
+     "id": "637635661"
+    },
+    {
+     "id": "114622724"
+    },
+    {
+     "id": "672729854"
+    },
+    {
+     "id": "200697020"
+    },
+    {
+     "id": "006719414"
+    },
+    {
+     "id": "tab-326.gr3"
+    }
+   ]
+  },
+  {
+   "name": "Exhaustion and rest",
+   "group": "Comfort and hardship",
+   "words": [
+    "burnout",
+    "burned out",
+    "exhausted",
+    "exhaustion",
+    "tired",
+    "tiredness",
+    "overwork",
+    "overworked",
+    "rest",
+    "work life balance",
+    "weary"
+   ],
+   "care": "Persistent exhaustion can have a medical cause. Suggest a doctor where it fits.",
+   "passages": [
+    {
+     "id": "610098808"
+    },
+    {
+     "id": "809139571"
+    },
+    {
+     "id": "606696514"
+    },
+    {
+     "id": "ldg2-147.gr4"
+    },
+    {
+     "id": "188071611"
+    }
+   ]
+  },
+  {
+   "name": "Illness and healing",
+   "group": "Comfort and hardship",
+   "words": [
+    "illness",
+    "ill",
+    "sick",
+    "sickness",
+    "healing",
+    "heal",
+    "disease",
+    "doctor",
+    "medicine",
+    "hospital",
+    "health",
+    "cancer"
+   ],
+   "care": "The texts direct the sick to competent physicians. Say so first, and never offer a passage in place of treatment.",
+   "passages": [
+    {
+     "id": "508331460"
+    },
+    {
+     "id": "807162423"
+    },
+    {
+     "id": "592718462"
+    },
+    {
+     "id": "541446956"
+    },
+    {
+     "id": "tab-712.gr2"
+    },
+    {
+     "id": "668396140"
+    },
+    {
+     "id": "ud-636.gr2"
+    }
+   ]
+  },
+  {
+   "name": "Mental health",
+   "group": "Comfort and hardship",
+   "words": [
+    "mental health",
+    "mental illness",
+    "psychiatry",
+    "psychiatrist",
+    "therapy",
+    "therapist",
+    "counselling",
+    "counseling",
+    "psychology",
+    "bipolar"
+   ],
+   "care": "Encourage professional help, as these letters do. Their wording reflects their time. If there are signs of danger, follow the topic \"Suicide\".",
+   "passages": [
+    {
+     "id": "240578767"
+    },
+    {
+     "id": "dg-165.gr1"
+    },
+    {
+     "id": "974540418"
+    },
+    {
+     "id": "mc-252.gr13~4"
+    },
+    {
+     "id": "508331460"
+    },
+    {
+     "id": "ud-609.gr2"
+    }
+   ]
+  },
+  {
+   "name": "Suicide",
+   "group": "Comfort and hardship",
+   "first": 2,
+   "words": [
+    "suicide",
+    "suicidal",
+    "kill myself",
+    "end my life",
+    "want to die",
+    "wants to die",
+    "want to be dead",
+    "better off dead",
+    "no reason to live",
+    "dont want to live",
+    "dont want to be here",
+    "cant go on",
+    "self harm",
+    "hurt myself",
+    "harm myself",
+    "take his own life",
+    "take her own life"
+   ],
+   "care": "Someone may be in danger. Begin with care, ask whether they are safe, and give a local crisis line or emergency number before anything else. For someone in distress, do not lead with the last passage, which states the law. For those who have lost someone to suicide, the first two belong together: they come from one Tablet of consolation.",
+   "passages": [
+    {
+     "id": "394842222"
+    },
+    {
+     "id": "993672529"
+    },
+    {
+     "id": "572973655"
+    },
+    {
+     "id": "011906548"
+    },
+    {
+     "id": "mc-61.gr6"
+    }
+   ]
+  },
+  {
+   "name": "Abuse and violence at home",
+   "group": "Comfort and hardship",
+   "first": 2,
+   "words": [
+    "abuse",
+    "abused",
+    "abusive",
+    "domestic violence",
+    "violent husband",
+    "hits me",
+    "beaten",
+    "battered",
+    "sexual abuse",
+    "child abuse"
+   ],
+   "care": "Someone may be in danger. Begin with care, ask whether they are safe, and give a local crisis line or emergency number before anything else. Safety comes first. Name the emergency number and a domestic violence service. Never use passages on patience, forgiveness or unity to urge someone to stay.",
+   "passages": [
+    {
+     "id": "657837659"
+    },
+    {
+     "id": "011671232"
+    },
+    {
+     "id": "679382977"
+    },
+    {
+     "id": "667277161"
+    },
+    {
+     "id": "040628038"
+    },
+    {
+     "id": "276780074"
+    }
+   ]
+  },
+  {
+   "name": "Alcohol and drugs",
+   "group": "Comfort and hardship",
+   "words": [
+    "alcohol",
+    "drinking",
+    "wine",
+    "beer",
+    "drugs",
+    "drug",
+    "addiction",
+    "addicted",
+    "addict",
+    "opium",
+    "cannabis",
+    "marijuana",
+    "smoking weed",
+    "alcoholic"
+   ],
+   "care": "For addiction, suggest a doctor or a support service, without blame.",
+   "passages": [
+    {
+     "id": "146426497"
+    },
+    {
+     "id": "323251261"
+    },
+    {
+     "id": "290609236"
+    },
+    {
+     "id": "307960537"
+    },
+    {
+     "id": "mc-252.gr13~6"
+    },
+    {
+     "id": "ldg2-4.gr2"
+    }
+   ]
+  },
+  {
+   "name": "Patience",
+   "group": "Comfort and hardship",
+   "words": [
+    "patience",
+    "patient",
+    "waiting",
+    "endurance",
+    "endure",
+    "perseverance"
+   ],
+   "passages": [
+    {
+     "id": "200697020"
+    },
+    {
+     "id": "672729854"
+    },
+    {
+     "id": "095936729"
+    },
+    {
+     "id": "777236180"
+    },
+    {
+     "id": "118018611"
+    }
+   ]
+  },
+  {
+   "name": "Hope",
+   "group": "Comfort and hardship",
+   "words": [
+    "hope",
+    "hopeless",
+    "hopelessness",
+    "despair",
+    "giving up",
+    "encouragement",
+    "confidence",
+    "self doubt",
+    "self worth",
+    "worthless",
+    "self esteem"
+   ],
+   "passages": [
+    {
+     "id": "783627948"
+    },
+    {
+     "id": "511421653"
+    },
+    {
+     "id": "536853978"
+    },
+    {
+     "id": "866203931"
+    },
+    {
+     "id": "tab-235.gr4"
+    },
+    {
+     "id": "ud-609.gr2"
+    },
+    {
+     "id": "ud-624.gr2"
+    }
+   ]
+  },
+  {
+   "name": "Purpose of life",
+   "group": "Inner life",
+   "words": [
+    "purpose",
+    "meaning",
+    "meaning of life",
+    "purpose of life",
+    "why are we here",
+    "why am i here",
+    "identity"
+   ],
+   "passages": [
+    {
+     "id": "461115410"
+    },
+    {
+     "id": "688768056"
+    },
+    {
+     "id": "486363123"
+    },
+    {
+     "id": "994085186"
+    },
+    {
+     "id": "536853978"
+    },
+    {
+     "id": "442955312"
+    },
+    {
+     "id": "be-5.gr1"
+    }
+   ]
+  },
+  {
+   "name": "Prayer",
+   "group": "Inner life",
+   "words": [
+    "prayer",
+    "pray",
+    "praying",
+    "how to pray",
+    "why pray",
+    "worship",
+    "devotion"
+   ],
+   "passages": [
+    {
+     "id": "994654469"
+    },
+    {
+     "id": "375009817"
+    },
+    {
+     "id": "253167976"
+    },
+    {
+     "id": "082871469"
+    },
+    {
+     "id": "tab-749.gr4"
+    },
+    {
+     "id": "144066038"
+    }
+   ]
+  },
+  {
+   "name": "Meditation and reflection",
+   "group": "Inner life",
+   "words": [
+    "meditation",
+    "meditate",
+    "reflection",
+    "silence",
+    "contemplation",
+    "mindfulness",
+    "quiet"
+   ],
+   "passages": [
+    {
+     "id": "176156972"
+    },
+    {
+     "id": "896911561"
+    },
+    {
+     "id": "048313746"
+    },
+    {
+     "id": "038450443"
+    }
+   ]
+  },
+  {
+   "name": "Gratitude",
+   "group": "Inner life",
+   "words": [
+    "gratitude",
+    "thankful",
+    "thanks",
+    "thankfulness",
+    "thanksgiving",
+    "grateful"
+   ],
+   "passages": [
+    {
+     "id": "602310039"
+    },
+    {
+     "id": "174232426"
+    },
+    {
+     "id": "787422362"
+    },
+    {
+     "id": "118018611"
+    }
+   ]
+  },
+  {
+   "name": "Happiness and joy",
+   "group": "Inner life",
+   "words": [
+    "happiness",
+    "happy",
+    "joy",
+    "joyful",
+    "gladness",
+    "laughter",
+    "contentment"
+   ],
+   "passages": [
+    {
+     "id": "tab-736.gr2"
+    },
+    {
+     "id": "606696514"
+    },
+    {
+     "id": "745110864"
+    },
+    {
+     "id": "264722185"
+    },
+    {
+     "id": "036590639"
+    },
+    {
+     "id": "dg-193.gr1"
+    },
+    {
+     "id": "532521393"
+    }
+   ]
+  },
+  {
+   "name": "Detachment",
+   "group": "Inner life",
+   "words": [
+    "detachment",
+    "attachment",
+    "letting go",
+    "materialism",
+    "worldly",
+    "possessions",
+    "consumerism",
+    "ego"
+   ],
+   "passages": [
+    {
+     "id": "118018611"
+    },
+    {
+     "id": "561352140"
+    },
+    {
+     "id": "909085672"
+    },
+    {
+     "id": "748392247"
+    },
+    {
+     "id": "101409766"
+    },
+    {
+     "id": "978731768"
+    },
+    {
+     "id": "118657418"
+    }
+   ]
+  },
+  {
+   "name": "Humility",
+   "group": "Inner life",
+   "words": [
+    "humility",
+    "humble",
+    "pride",
+    "arrogance",
+    "arrogant",
+    "boasting"
+   ],
+   "passages": [
+    {
+     "id": "588699010"
+    },
+    {
+     "id": "646280975"
+    },
+    {
+     "id": "685666862"
+    },
+    {
+     "id": "410608045"
+    },
+    {
+     "id": "630765205"
+    }
+   ]
+  },
+  {
+   "name": "Guilt and God’s forgiveness",
+   "group": "Inner life",
+   "words": [
+    "guilt",
+    "guilty",
+    "shame",
+    "sin",
+    "sins",
+    "sinned",
+    "repentance",
+    "repent",
+    "confession",
+    "gods forgiveness",
+    "god forgive me",
+    "forgive myself",
+    "mistakes",
+    "regret"
+   ],
+   "passages": [
+    {
+     "id": "155955696"
+    },
+    {
+     "id": "240173064"
+    },
+    {
+     "id": "ud-624.gr2"
+    },
+    {
+     "id": "ud-609.gr2"
+    },
+    {
+     "id": "993472380"
+    },
+    {
+     "id": "048313746"
+    }
+   ]
+  },
+  {
+   "name": "Courage and steadfastness",
+   "group": "Inner life",
+   "words": [
+    "courage",
+    "brave",
+    "bravery",
+    "steadfast",
+    "steadfastness",
+    "firmness",
+    "strength",
+    "persecution"
+   ],
+   "passages": [
+    {
+     "id": "503021283"
+    },
+    {
+     "id": "672729854"
+    },
+    {
+     "id": "tab-326.gr3"
+    },
+    {
+     "id": "943589668"
+    },
+    {
+     "id": "417343835"
+    },
+    {
+     "id": "777236180"
+    }
+   ]
+  },
+  {
+   "name": "Moderation",
+   "group": "Inner life",
+   "words": [
+    "moderation",
+    "balance",
+    "excess",
+    "extremes",
+    "self control"
+   ],
+   "passages": [
+    {
+     "id": "062742596"
+    },
+    {
+     "id": "399637092"
+    },
+    {
+     "id": "042388414"
+    },
+    {
+     "id": "969741149"
+    }
+   ]
+  },
+  {
+   "name": "Personal growth",
+   "group": "Inner life",
+   "words": [
+    "personal growth",
+    "self improvement",
+    "habits",
+    "new year",
+    "resolution",
+    "resolutions",
+    "become better",
+    "character",
+    "virtues",
+    "spiritual growth"
+   ],
+   "passages": [
+    {
+     "id": "091419613",
+     "at": "Strive to be shining examples"
+    },
+    {
+     "id": "358991785"
+    },
+    {
+     "id": "810818726"
+    },
+    {
+     "id": "048313746"
+    },
+    {
+     "id": "144066038"
+    },
+    {
+     "id": "994085186"
+    }
+   ]
+  },
+  {
+   "name": "Chastity and modesty",
+   "group": "Inner life",
+   "words": [
+    "chastity",
+    "chaste",
+    "modesty",
+    "modest",
+    "purity",
+    "sex before marriage",
+    "pornography",
+    "dating"
+   ],
+   "passages": [
+    {
+     "id": "778087946"
+    },
+    {
+     "id": "823945920"
+    },
+    {
+     "id": "978731768"
+    },
+    {
+     "id": "986635113"
+    }
+   ]
+  },
+  {
+   "name": "Fasting",
+   "group": "Inner life",
+   "words": [
+    "fast",
+    "fasting",
+    "the fast"
+   ],
+   "care": "Give the exemptions along with the law. For health questions, point to a doctor. Use the calendar command for dates.",
+   "passages": [
+    {
+     "id": "474608985"
+    },
+    {
+     "id": "dg-71.gr6"
+    },
+    {
+     "id": "608892754"
+    }
+   ]
+  },
+  {
+   "name": "Forgiving others",
+   "group": "Life with others",
+   "words": [
+    "forgive",
+    "forgiving",
+    "forgiveness",
+    "hurt by someone",
+    "resentment",
+    "grudge",
+    "bitterness",
+    "betrayal",
+    "betrayed",
+    "revenge"
+   ],
+   "care": "Forgiving does not mean staying in danger. If there is abuse, follow that topic instead.",
+   "passages": [
+    {
+     "id": "081591903"
+    },
+    {
+     "id": "392989500"
+    },
+    {
+     "id": "539400128"
+    },
+    {
+     "id": "117959446",
+     "at": "Should any come to blows"
+    },
+    {
+     "id": "tab-476.gr6"
+    },
+    {
+     "id": "tab-115.gr3"
+    },
+    {
+     "id": "605082403"
+    }
+   ]
+  },
+  {
+   "name": "Anger and conflict",
+   "group": "Life with others",
+   "words": [
+    "anger",
+    "angry",
+    "conflict",
+    "argument",
+    "arguments",
+    "quarrel",
+    "fighting",
+    "disagreement",
+    "hatred",
+    "hate",
+    "enemies",
+    "enemy"
+   ],
+   "passages": [
+    {
+     "id": "512608651"
+    },
+    {
+     "id": "905464121"
+    },
+    {
+     "id": "594036330"
+    },
+    {
+     "id": "454812201"
+    },
+    {
+     "id": "tab-39.gr12"
+    },
+    {
+     "id": "410608045"
+    }
+   ]
+  },
+  {
+   "name": "Gossip and backbiting",
+   "group": "Life with others",
+   "words": [
+    "gossip",
+    "backbiting",
+    "rumour",
+    "rumor",
+    "criticism",
+    "criticize",
+    "judging others",
+    "fault finding",
+    "judgmental"
+   ],
+   "passages": [
+    {
+     "id": "697759113"
+    },
+    {
+     "id": "568477331"
+    },
+    {
+     "id": "605082403"
+    },
+    {
+     "id": "568533901"
+    },
+    {
+     "id": "tab-39.gr12"
+    },
+    {
+     "id": "125013081"
+    }
+   ]
+  },
+  {
+   "name": "Truthfulness",
+   "group": "Life with others",
+   "words": [
+    "truthfulness",
+    "truth telling",
+    "honesty",
+    "honest",
+    "lying",
+    "lies",
+    "lie"
+   ],
+   "passages": [
+    {
+     "id": "467060865"
+    },
+    {
+     "id": "720224937"
+    },
+    {
+     "id": "815144134"
+    },
+    {
+     "id": "417343835"
+    }
+   ]
+  },
+  {
+   "name": "Trustworthiness",
+   "group": "Life with others",
+   "words": [
+    "trustworthiness",
+    "trustworthy",
+    "trust",
+    "integrity",
+    "business ethics",
+    "business",
+    "corruption",
+    "cheating"
+   ],
+   "passages": [
+    {
+     "id": "281073518"
+    },
+    {
+     "id": "805866598"
+    },
+    {
+     "id": "174232426"
+    },
+    {
+     "id": "720224937"
+    }
+   ]
+  },
+  {
+   "name": "Love and kindness",
+   "group": "Life with others",
+   "words": [
+    "love",
+    "kindness",
+    "kind",
+    "compassion",
+    "loving kindness",
+    "generous heart",
+    "caring"
+   ],
+   "passages": [
+    {
+     "id": "986635113"
+    },
+    {
+     "id": "607855955"
+    },
+    {
+     "id": "407306067"
+    },
+    {
+     "id": "505039427"
+    },
+    {
+     "id": "246051385"
+    },
+    {
+     "id": "512608651"
+    },
+    {
+     "id": "144066038"
+    }
+   ]
+  },
+  {
+   "name": "Friendship",
+   "group": "Life with others",
+   "words": [
+    "friendship",
+    "friend",
+    "friends",
+    "companions",
+    "bad company",
+    "peer pressure"
+   ],
+   "passages": [
+    {
+     "id": "607855955"
+    },
+    {
+     "id": "289429069"
+    },
+    {
+     "id": "801831638"
+    },
+    {
+     "id": "081591903"
+    },
+    {
+     "id": "594036330"
+    }
+   ]
+  },
+  {
+   "name": "Justice and fairness",
+   "group": "Life with others",
+   "words": [
+    "justice",
+    "fairness",
+    "fair",
+    "unfair",
+    "injustice",
+    "golden rule"
+   ],
+   "passages": [
+    {
+     "id": "099947277"
+    },
+    {
+     "id": "549730774"
+    },
+    {
+     "id": "891515277"
+    },
+    {
+     "id": "584463448"
+    },
+    {
+     "id": "666618655"
+    }
+   ]
+  },
+  {
+   "name": "Service",
+   "group": "Life with others",
+   "words": [
+    "service",
+    "serve",
+    "serving",
+    "helping others",
+    "volunteering",
+    "volunteer"
+   ],
+   "passages": [
+    {
+     "id": "403173768"
+    },
+    {
+     "id": "091419613",
+     "at": "He that riseth to serve"
+    },
+    {
+     "id": "668396140"
+    },
+    {
+     "id": "096510150"
+    },
+    {
+     "id": "646280975"
+    },
+    {
+     "id": "144066038"
+    }
+   ]
+  },
+  {
+   "name": "Marriage",
+   "group": "Life with others",
+   "words": [
+    "marriage",
+    "married",
+    "marry",
+    "wedding",
+    "husband",
+    "wife",
+    "spouse",
+    "engagement",
+    "newlyweds",
+    "anniversary"
+   ],
+   "care": "For a wedding reading, the first three read well aloud. If there is fear or violence, follow the topic \"Abuse\".",
+   "passages": [
+    {
+     "id": "203225772"
+    },
+    {
+     "id": "168540347"
+    },
+    {
+     "id": "143819463"
+    },
+    {
+     "id": "bwf-71.gr2"
+    },
+    {
+     "id": "802430419"
+    }
+   ]
+  },
+  {
+   "name": "Divorce and trouble in marriage",
+   "group": "Life with others",
+   "words": [
+    "divorce",
+    "separation",
+    "separated",
+    "marriage problems",
+    "marital problems",
+    "marriage trouble",
+    "year of patience"
+   ],
+   "care": "Do not advise for or against divorce. Point to the Local Spiritual Assembly for the Bahá’í process and a lawyer for civil law. If there is fear or violence, follow the topic \"Abuse\".",
+   "passages": [
+    {
+     "id": "429894580"
+    },
+    {
+     "id": "134527410"
+    },
+    {
+     "id": "084509828"
+    },
+    {
+     "id": "802430419"
+    },
+    {
+     "id": "667277161"
+    }
+   ]
+  },
+  {
+   "name": "Family life",
+   "group": "Life with others",
+   "words": [
+    "family",
+    "home",
+    "household",
+    "siblings",
+    "brothers and sisters",
+    "family unity",
+    "relatives"
+   ],
+   "passages": [
+    {
+     "id": "539322397"
+    },
+    {
+     "id": "720955797"
+    },
+    {
+     "id": "735878241",
+     "at": "If love and agreement are manifest"
+    },
+    {
+     "id": "107951151"
+    },
+    {
+     "id": "093371110"
+    },
+    {
+     "id": "040628038"
+    },
+    {
+     "id": "532521393"
+    }
+   ]
+  },
+  {
+   "name": "Raising children",
+   "group": "Life with others",
+   "words": [
+    "children",
+    "child",
+    "kids",
+    "my son",
+    "my daughter",
+    "bring up",
+    "parenting",
+    "raising children",
+    "baby",
+    "newborn",
+    "discipline",
+    "toddler",
+    "motherhood",
+    "fatherhood"
+   ],
+   "passages": [
+    {
+     "id": "563853988"
+    },
+    {
+     "id": "943893327"
+    },
+    {
+     "id": "557550507"
+    },
+    {
+     "id": "413495905"
+    },
+    {
+     "id": "792505025"
+    },
+    {
+     "id": "978834649"
+    },
+    {
+     "id": "720955797"
+    }
+   ]
+  },
+  {
+   "name": "Parents",
+   "group": "Life with others",
+   "words": [
+    "parents",
+    "honour parents",
+    "honor parents",
+    "my mother",
+    "my father",
+    "aging parents",
+    "elderly",
+    "caring for parents"
+   ],
+   "care": "These passages do not ask anyone to accept harm from a parent.",
+   "passages": [
+    {
+     "id": "584088985"
+    },
+    {
+     "id": "340593931"
+    },
+    {
+     "id": "968945975"
+    },
+    {
+     "id": "573866171"
+    }
+   ]
+  },
+  {
+   "name": "Youth",
+   "group": "Life with others",
+   "words": [
+    "youth",
+    "young people",
+    "teenager",
+    "teenagers",
+    "teen",
+    "junior youth",
+    "student",
+    "students",
+    "graduation",
+    "coming of age"
+   ],
+   "passages": [
+    {
+     "id": "521348152"
+    },
+    {
+     "id": "285995030"
+    },
+    {
+     "id": "811834542"
+    },
+    {
+     "id": "894134515"
+    },
+    {
+     "id": "dg-224.gr2"
+    },
+    {
+     "id": "097405240"
+    }
+   ]
+  },
+  {
+   "name": "Strangers and newcomers",
+   "group": "Life with others",
+   "words": [
+    "stranger",
+    "strangers",
+    "immigrant",
+    "immigrants",
+    "immigration",
+    "refugee",
+    "refugees",
+    "foreigner",
+    "hospitality",
+    "neighbour",
+    "neighbor",
+    "neighbours",
+    "neighbors"
+   ],
+   "passages": [
+    {
+     "id": "033644530"
+    },
+    {
+     "id": "246051385"
+    },
+    {
+     "id": "081591903"
+    },
+    {
+     "id": "174232426"
+    },
+    {
+     "id": "002456019"
+    }
+   ]
+  },
+  {
+   "name": "Consultation and decisions",
+   "group": "Life with others",
+   "words": [
+    "consultation",
+    "decision",
+    "decisions",
+    "decision making",
+    "choosing",
+    "advice",
+    "meetings",
+    "teamwork",
+    "leadership",
+    "group discussion"
+   ],
+   "passages": [
+    {
+     "id": "545364905"
+    },
+    {
+     "id": "790411885"
+    },
+    {
+     "id": "468398405"
+    },
+    {
+     "id": "603095846"
+    },
+    {
+     "id": "620844124"
+    },
+    {
+     "id": "bwf-122.gr9"
+    }
+   ]
+  },
+  {
+   "name": "Homosexuality",
+   "group": "Life with others",
+   "words": [
+    "homosexuality",
+    "homosexual",
+    "gay",
+    "lesbian",
+    "lgbt",
+    "lgbtq",
+    "same sex",
+    "same sex marriage",
+    "gay marriage",
+    "transgender",
+    "sexual orientation"
+   ],
+   "care": "A personal and contested subject. State what the texts teach, who wrote each letter and when, without softening or adding to it. The language is of its time. Speak with respect, do not assume anything about the user, and say that the library does not hold every letter on this subject.",
+   "passages": [
+    {
+     "id": "477205592"
+    },
+    {
+     "id": "mc-205.gr3"
+    },
+    {
+     "id": "mc-181.gr8"
+    },
+    {
+     "id": "081591903"
+    }
+   ]
+  },
+  {
+   "name": "Work",
+   "group": "Society and the world",
+   "words": [
+    "work",
+    "job",
+    "career",
+    "profession",
+    "occupation",
+    "unemployment",
+    "unemployed",
+    "employer",
+    "employee",
+    "boss",
+    "craft",
+    "idleness",
+    "laziness"
+   ],
+   "passages": [
+    {
+     "id": "491674573"
+    },
+    {
+     "id": "160329759"
+    },
+    {
+     "id": "002944255"
+    },
+    {
+     "id": "805866598"
+    }
+   ]
+  },
+  {
+   "name": "Money and generosity",
+   "group": "Society and the world",
+   "words": [
+    "money",
+    "wealth",
+    "rich",
+    "riches",
+    "generosity",
+    "giving",
+    "charity",
+    "greed",
+    "debt",
+    "finances",
+    "donation"
+   ],
+   "passages": [
+    {
+     "id": "944966790"
+    },
+    {
+     "id": "278984163"
+    },
+    {
+     "id": "636691280"
+    },
+    {
+     "id": "886046055"
+    },
+    {
+     "id": "305325189"
+    },
+    {
+     "id": "753844522",
+     "at": "Wealth is praiseworthy"
+    },
+    {
+     "id": "748392247"
+    }
+   ]
+  },
+  {
+   "name": "Poverty and inequality",
+   "group": "Society and the world",
+   "words": [
+    "poverty",
+    "poor",
+    "inequality",
+    "economics",
+    "economic justice",
+    "extremes of wealth",
+    "homeless",
+    "homelessness",
+    "hunger"
+   ],
+   "passages": [
+    {
+     "id": "267204466"
+    },
+    {
+     "id": "989836387"
+    },
+    {
+     "id": "278984163"
+    },
+    {
+     "id": "598651261"
+    },
+    {
+     "id": "403173768"
+    }
+   ]
+  },
+  {
+   "name": "Education",
+   "group": "Society and the world",
+   "words": [
+    "education",
+    "school",
+    "teaching children",
+    "teacher",
+    "learning",
+    "knowledge",
+    "university",
+    "exams"
+   ],
+   "passages": [
+    {
+     "id": "be-5.gr1"
+    },
+    {
+     "id": "207876061"
+    },
+    {
+     "id": "943893327"
+    },
+    {
+     "id": "be-69.gr4"
+    },
+    {
+     "id": "034825054"
+    },
+    {
+     "id": "459928112"
+    }
+   ]
+  },
+  {
+   "name": "Equality of women and men",
+   "group": "Society and the world",
+   "words": [
+    "equality",
+    "women",
+    "woman",
+    "gender",
+    "gender equality",
+    "girls",
+    "feminism",
+    "sexism",
+    "womens rights"
+   ],
+   "passages": [
+    {
+     "id": "040813728"
+    },
+    {
+     "id": "193393559"
+    },
+    {
+     "id": "986057314"
+    },
+    {
+     "id": "947004230"
+    },
+    {
+     "id": "147997794"
+    },
+    {
+     "id": "179522774"
+    },
+    {
+     "id": "592584086"
+    }
+   ]
+  },
+  {
+   "name": "Racism and race unity",
+   "group": "Society and the world",
+   "words": [
+    "racism",
+    "race",
+    "racial",
+    "prejudice",
+    "discrimination",
+    "race unity",
+    "bigotry",
+    "ethnicity"
+   ],
+   "care": "Some older letters and talks use racial terms of their time. Quote them exactly and say so.",
+   "passages": [
+    {
+     "id": "073863390"
+    },
+    {
+     "id": "685666862"
+    },
+    {
+     "id": "974267390"
+    },
+    {
+     "id": "862373562"
+    },
+    {
+     "id": "376777192",
+     "at": "Let the white make a supreme effort"
+    },
+    {
+     "id": "047681497"
+    },
+    {
+     "id": "867043958"
+    }
+   ]
+  },
+  {
+   "name": "Unity of humankind",
+   "group": "Society and the world",
+   "words": [
+    "unity",
+    "oneness",
+    "humanity",
+    "one world",
+    "world citizen",
+    "diversity",
+    "brotherhood",
+    "nationalism",
+    "patriotism"
+   ],
+   "passages": [
+    {
+     "id": "867043958"
+    },
+    {
+     "id": "877770890",
+     "at": "The well-being of mankind"
+    },
+    {
+     "id": "403173768"
+    },
+    {
+     "id": "899589812"
+    },
+    {
+     "id": "197380154"
+    },
+    {
+     "id": "862373562"
+    }
+   ]
+  },
+  {
+   "name": "Peace and war",
+   "group": "Society and the world",
+   "words": [
+    "peace",
+    "war",
+    "violence",
+    "nuclear",
+    "disarmament",
+    "terrorism",
+    "soldier",
+    "world peace"
+   ],
+   "care": "Do not apply a passage to one side of a present-day conflict.",
+   "passages": [
+    {
+     "id": "387799953"
+    },
+    {
+     "id": "200685474",
+     "at": "The time must come"
+    },
+    {
+     "id": "984729326"
+    },
+    {
+     "id": "925862975"
+    },
+    {
+     "id": "512608651"
+    },
+    {
+     "id": "348999505",
+     "at": "We desire but the good of the world"
+    }
+   ]
+  },
+  {
+   "name": "Politics and government",
+   "group": "Society and the world",
+   "words": [
+    "politics",
+    "political",
+    "voting",
+    "vote",
+    "government",
+    "elections",
+    "partisan",
+    "protest",
+    "activism",
+    "president"
+   ],
+   "care": "Explain the principle of staying out of partisan politics. Do not favour any party or candidate.",
+   "passages": [
+    {
+     "id": "815144134"
+    },
+    {
+     "id": "352212397"
+    },
+    {
+     "id": "715034234"
+    }
+   ]
+  },
+  {
+   "name": "Environment",
+   "group": "Society and the world",
+   "words": [
+    "environment",
+    "nature",
+    "climate",
+    "climate change",
+    "earth",
+    "ecology",
+    "pollution",
+    "sustainability",
+    "conservation"
+   ],
+   "passages": [
+    {
+     "id": "475103576"
+    },
+    {
+     "id": "828250778"
+    },
+    {
+     "id": "062742596"
+    },
+    {
+     "id": "042388414"
+    }
+   ]
+  },
+  {
+   "name": "Animals",
+   "group": "Society and the world",
+   "words": [
+    "animal",
+    "animals",
+    "pets",
+    "pet",
+    "dog",
+    "cat",
+    "vegetarian",
+    "vegetarianism",
+    "meat",
+    "hunting"
+   ],
+   "passages": [
+    {
+     "id": "382444249"
+    },
+    {
+     "id": "217279027"
+    },
+    {
+     "id": "557550507"
+    },
+    {
+     "id": "292018908"
+    }
+   ]
+  },
+  {
+   "name": "Technology",
+   "group": "Society and the world",
+   "words": [
+    "technology",
+    "internet",
+    "social media",
+    "ai",
+    "artificial intelligence",
+    "computers",
+    "phones",
+    "invention",
+    "online"
+   ],
+   "care": "No text here discusses artificial intelligence by name. Say so, and present these as principles.",
+   "passages": [
+    {
+     "id": "425846062"
+    },
+    {
+     "id": "425846065"
+    },
+    {
+     "id": "425846063"
+    },
+    {
+     "id": "042388414"
+    },
+    {
+     "id": "803562132"
+    },
+    {
+     "id": "420873231"
+    }
+   ]
+  },
+  {
+   "name": "Arts and music",
+   "group": "Society and the world",
+   "words": [
+    "music",
+    "art",
+    "arts",
+    "singing",
+    "song",
+    "artist",
+    "musician",
+    "dance",
+    "drama",
+    "poetry",
+    "painting"
+   ],
+   "passages": [
+    {
+     "id": "028875513"
+    },
+    {
+     "id": "137675091"
+    },
+    {
+     "id": "811351930"
+    },
+    {
+     "id": "abl-47.gr1"
+    },
+    {
+     "id": "207876061"
+    },
+    {
+     "id": "786902709"
+    }
+   ]
+  },
+  {
+   "name": "God",
+   "group": "Belief",
+   "words": [
+    "god",
+    "existence of god",
+    "knowing god",
+    "creator",
+    "does god exist",
+    "atheism"
+   ],
+   "passages": [
+    {
+     "id": "896595428"
+    },
+    {
+     "id": "246296008"
+    },
+    {
+     "id": "804011987"
+    },
+    {
+     "id": "486363123"
+    },
+    {
+     "id": "500100567"
+    }
+   ]
+  },
+  {
+   "name": "The soul",
+   "group": "Belief",
+   "words": [
+    "soul",
+    "spirit",
+    "human nature",
+    "higher nature",
+    "lower nature"
+   ],
+   "passages": [
+    {
+     "id": "593154082"
+    },
+    {
+     "id": "385974767"
+    },
+    {
+     "id": "165303977"
+    },
+    {
+     "id": "240578767"
+    }
+   ]
+  },
+  {
+   "name": "Free will and fate",
+   "group": "Belief",
+   "words": [
+    "free will",
+    "fate",
+    "destiny",
+    "predestination"
+   ],
+   "passages": [
+    {
+     "id": "550346255"
+    },
+    {
+     "id": "919240596",
+     "at": "Know thou that all men have been created"
+    },
+    {
+     "id": "550044032"
+    }
+   ]
+  },
+  {
+   "name": "Seeking truth",
+   "group": "Belief",
+   "words": [
+    "truth",
+    "seeking truth",
+    "independent investigation",
+    "search for truth",
+    "doubt",
+    "doubts",
+    "questioning",
+    "superstition",
+    "tradition"
+   ],
+   "passages": [
+    {
+     "id": "099947277"
+    },
+    {
+     "id": "186611355"
+    },
+    {
+     "id": "591364490"
+    },
+    {
+     "id": "218079514"
+    },
+    {
+     "id": "253911436"
+    }
+   ]
+  },
+  {
+   "name": "Science and religion",
+   "group": "Belief",
+   "words": [
+    "science",
+    "religion and science",
+    "science and religion",
+    "evolution"
+   ],
+   "passages": [
+    {
+     "id": "352527373"
+    },
+    {
+     "id": "473669591"
+    },
+    {
+     "id": "538553680"
+    },
+    {
+     "id": "591364490"
+    }
+   ]
+  },
+  {
+   "name": "Other religions",
+   "group": "Belief",
+   "words": [
+    "other religions",
+    "religions",
+    "religion",
+    "christianity",
+    "christian",
+    "jesus",
+    "christ",
+    "islam",
+    "muslim",
+    "muhammad",
+    "judaism",
+    "jewish",
+    "buddhism",
+    "buddha",
+    "hinduism",
+    "krishna",
+    "interfaith",
+    "progressive revelation"
+   ],
+   "passages": [
+    {
+     "id": "407719266",
+     "at": "There can be no doubt whatever"
+    },
+    {
+     "id": "538672141"
+    },
+    {
+     "id": "186183494"
+    },
+    {
+     "id": "089115387"
+    },
+    {
+     "id": "199074266"
+    }
+   ]
+  },
+  {
+   "name": "Sharing the Faith",
+   "group": "Belief",
+   "words": [
+    "teaching the faith",
+    "sharing faith",
+    "evangelism",
+    "proselytizing",
+    "proselytism",
+    "telling others"
+   ],
+   "passages": [
+    {
+     "id": "594036330"
+    },
+    {
+     "id": "729466344"
+    },
+    {
+     "id": "039701544"
+    },
+    {
+     "id": "927993815"
+    },
+    {
+     "id": "969741149"
+    },
+    {
+     "id": "002456019"
+    }
+   ]
+  }
+ ]
+}

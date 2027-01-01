@@ -11,8 +11,9 @@
     {
       "name": "bahai-library",
       "source": "./",
-      "description": "Search, study and quote the Bahá'í Writings accurately, with a source link for every passage.",
-      "category": "reference"
+      "description": "Search, study and quote the Bahá'í Writings in their exact words, with a source link for every passage. Prayers, quotation checks, Feast and Fast times, children's classes, talks, and Persian and Arabic originals.",
+      "category": "reference",
+      "displayName": "Bahá'í Library"
     }
   ]
 }

@@ -5,15 +5,30 @@ All commands take the form `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bahai.py" COM
 | Command | Purpose |
 |---|---|
 | `search "words"` | Passages containing every word. Put a phrase in inner double quotes to match it exactly: `search '"best beloved"'` |
+| `topic "question"` | Chosen passages on a life question, in the user's own words. Alone, it lists the 65 topics |
+| `short "theme"` | Short complete sentences of scripture, to memorize or put on a card. `--max` words in a sentence (20), `--limit N` |
 | `show ID` | One full passage. `--context N` adds paragraphs on each side; `--unit` gives the whole prayer, extract or section |
-| `verify ID "quote"` | Confirms a quotation word for word. Ellipses may mark omissions. Exit status 1 means it does not match |
-| `check "quote"` | Looks for a quotation in every work. Reports it as found, altered (with the differences) or not found |
-| `calendar [DATE or YEAR]` | Bahá'í date, Feasts, Holy Days, Ayyám-i-Há and the Fast, for 172 to 221 B.E. `--ics FILE` saves them for a calendar app |
-| `handout FILE --title "T" ID ID+ "# Heading"` | Writes passages to a printable `.html` or an editable `.md` page with authors, sources and copyright notice. `ID+` is the whole prayer or extract. `--subtitle`, `--force` to replace a file |
+| `verify ID "quote"` | Confirms a quotation word for word. Ellipses may mark omissions. Exit status 1 means it does not match. With a quotation in Persian or Arabic, it is compared with the original of that passage |
+| `check "quote"` | Looks for a quotation in every work. Reports it as found, altered (with the differences) or not found. Also takes Persian and Arabic |
+| `original ID` | The Persian or Arabic of a passage; `ID+` for the whole prayer or extract. With words in Persian or Arabic, it finds their published English. Alone, it lists the 18 books |
+| `calendar [DATE or YEAR]` | Bahá'í date, Feasts, Holy Days, Ayyám-i-Há and the Fast, for 172 to 221 B.E. `--ics FILE` saves them for a calendar app. With a place, it adds sunset times |
+| `fast [YEAR]` | Sunrise and sunset for each day of the Fast. `--save FILE.html` makes a page to print |
+| `place --at=LAT,LON --tz ZONE --name NAME` | Remembers a place for these times, on this computer only. `--forget` removes it |
+| `handout FILE --title "T" ID ID+ "# Heading"` | Writes passages to a printable `.html` or an editable `.md` page with authors, sources and copyright notice. See below |
+| `news` | The latest messages, and any new or changed texts on bahai.org. `--get` downloads them. Needs internet access to compare |
 | `works` | Available works with their slugs |
 | `sections SLUG` | Headings in a work, such as the occasions in `bahai-prayers` |
 | `list SLUG "heading"` | Each prayer or extract under a heading, with author and length |
 | `sync [WHAT]` | Fetch newer versions from the official sites. Rarely needed |
+
+What `handout` accepts, in the order to be printed:
+
+- `ID` is one passage and `ID+` the whole prayer or extract.
+- `"ID::exact words"` is part of a passage. The words are copied from the library, and refused if they are not there.
+- `"# Words"` is a heading.
+- `"~ Words"` is a note in your own words, such as an instruction or a question. It is printed in a different style, and the page says that only the numbered passages are from the Writings. Never put a quotation in a note.
+- `--original` prints the Persian or Arabic above the English where the match is certain, and names the passages that have none.
+- `--subtitle` adds a line under the title. `--force` replaces an existing file.
 
 Search options: `--author` (bahaullah, bab, abdul-baha, "shoghi effendi", "house of justice"), `--work SLUG`, `--kind` (sacred-writings, prayers, guardian, house-of-justice, compilation, other), `--any` (match any word), `--limit N`, `--chars N`.
 
@@ -36,7 +51,7 @@ All three collections ship with the plugin and are searched together.
 | `messages` | More than 500 individual messages of the Universal House of Justice | About 5 minutes, or seconds when little has changed |
 | `archive` | 19 works found only on the older site, reference.bahai.org | Not needed: that site appears to be no longer updated |
 
-Run `sync messages` when the user asks for the latest messages, since new ones appear several times a year. It needs internet access to bahai.org.
+Run `news` when the user asks for the latest messages, since new ones appear several times a year. It needs internet access to bahai.org.
 
 Slugs of the older-site works, for use with `--work`:
 
