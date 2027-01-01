@@ -1,0 +1,18 @@
+{
+  "name": "bahai-library",
+  "owner": {
+    "name": "HopeOmen",
+    "url": "https://github.com/HopeOmen"
+  },
+  "metadata": {
+    "description": "Search, study and quote the Bahá'í Writings in Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "bahai-library",
+      "source": "./",
+      "description": "Search, study and quote the Bahá'í Writings accurately, with a source link for every passage.",
+      "category": "reference"
+    }
+  ]
+}

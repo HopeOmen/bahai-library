@@ -1,0 +1,15 @@
+{
+  "name": "bahai-library",
+  "version": "0.2.0",
+  "description": "Search, study and quote the Bahá'í Writings accurately, with a source link for every passage. Includes the texts of the Bahá'í Reference Library (bahai.org/library and reference.bahai.org).",
+  "keywords": [
+    "bahai",
+    "scripture",
+    "prayers",
+    "study",
+    "devotional",
+    "reference"
+  ],
+  "repository": "https://github.com/HopeOmen/bahai-library",
+  "homepage": "https://github.com/HopeOmen/bahai-library"
+}
