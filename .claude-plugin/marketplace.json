@@ -5,13 +5,13 @@
     "url": "https://github.com/HopeOmen"
   },
   "metadata": {
-    "description": "Search, study and quote the Bahá'í Writings in Claude Code."
+    "description": "A free plugin for asking Claude about the Bahá'í Writings."
   },
   "plugins": [
     {
       "name": "bahai-library",
       "source": "./",
-      "description": "Search, study and quote the Bahá'í Writings in their exact words, with a source link for every passage. Prayers, quotation checks, Feast and Fast times, children's classes, talks, and Persian and Arabic originals.",
+      "description": "Ask about the Bahá'í Writings and get real passages, word for word, with a link to each source. Also prayers, quotation checks, Feast and Holy Day dates, children's classes and talks. Free and independent.",
       "category": "reference",
       "displayName": "Bahá'í Library"
     }

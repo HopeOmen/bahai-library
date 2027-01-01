@@ -102,6 +102,10 @@ The texts in `data/` are **Copyright © Bahá'í International Community**. See 
 
 ## Changes
 
+**0.4.2**
+
+- Clearer description.
+
 **0.4.1**
 
 - New icon: a woven nine-pointed star.
