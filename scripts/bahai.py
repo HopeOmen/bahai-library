@@ -7,6 +7,8 @@ BAHAI_LIBRARY_HOME), with no network access. 'sync' fetches newer versions from
 www.bahai.org and reference.bahai.org.
 """
 import argparse
+import datetime
+import difflib
 import gzip
 import html
 import json
@@ -25,6 +27,7 @@ from pathlib import Path
 
 HOME = Path(os.environ.get("BAHAI_LIBRARY_HOME") or Path.home() / ".bahai-library")
 BUNDLE = Path(__file__).resolve().parent.parent / "data" / "texts.jsonl.gz"
+CALENDAR = BUNDLE.parent / "calendar.json"
 NEW = "https://www.bahai.org"
 OLD = "https://reference.bahai.org"
 TEXTS = NEW + "/library/authoritative-texts/"
@@ -38,6 +41,7 @@ SE_BEHALF, UHJ_BEHALF = "On behalf of " + SE, "On behalf of the " + UHJ
 SE_EITHER, UHJ_EITHER = "By or on behalf of " + SE, "By or on behalf of the " + UHJ
 EDITORIAL = "Editorial matter or notes (not the author's text)"
 AB_RECORDED = "Talks of ‘Abdu’l-Bahá as recorded, mixed with narration by others (check context)"
+ENCLOSURE = "Enclosure to a message (not by the House of Justice unless the context says so)"
 SEE_HEADING = "See heading (supporting document, not a message of the House of Justice)"
 KINDS = {
     "bahaullah": ("sacred-writings", BAHA), "the-bab": ("sacred-writings", BAB),
@@ -126,6 +130,33 @@ def is_citation(s):
     if s[0] in "—–":
         return len(s) < 120 and bool(names_in(s))
     return bool(re.search(r"\]\.?$|\d{4}|pp?\. ?\d|no\. ?\d|[Ff]rom a|[Tt]ablet|paragraph", s) or names_in(s))
+
+
+SECRETARIAT = re.compile(r"^\W*(?:for (?:the )?)?department of the secretariat\W*$", re.I)
+HOUSE_SIGNED = re.compile(r"^\W*(?:signed:?\W*)?the universal house of justice\W*$", re.I)
+
+
+def message_authors(rows):
+    """Tell apart messages of the House of Justice, letters on its behalf, and what was enclosed."""
+    signed = [i for i, r in enumerate(rows)
+              if i > 3 and (SECRETARIAT.match(r["text"]) or HOUSE_SIGNED.match(r["text"]))]
+    end = signed[-1] if signed else len(rows)
+    behalf = any(SECRETARIAT.match(r["text"]) for r in rows)
+    tribute = any(re.search(r"^A .*\bby the Universal House of Justice$", r["text"])
+                  for r in rows[end + 1:end + 4])
+    for i, r in enumerate(rows):
+        if i > end:
+            r["author"] = UHJ if tribute else ENCLOSURE
+        elif behalf:
+            r["author"] = UHJ_BEHALF
+
+
+def covering_letters(rows):
+    """A Secretariat letter printed at the front of a book is on behalf of the House of Justice."""
+    sections = {r["section"] for r in rows if r["author"] == UHJ and SECRETARIAT.match(r["text"])}
+    for r in rows:
+        if r["author"] == UHJ and r["section"] in sections:
+            r["author"] = UHJ_BEHALF
 
 
 # Publishers' notes that sit under ordinary-looking headings, by older-site slug.
@@ -576,13 +607,14 @@ def load_bundle(db):
         old = db.execute("select value from meta where key='bundle'").fetchone()
         if old and old[0] == stamp:
             return
-        have = dict(db.execute("select slug, fetched from works").fetchall())
+        have = {r["slug"]: r for r in db.execute("select slug, fetched, version from works")}
         told = False
         for line in f:
             item = json.loads(line)
             work = dict(zip(WORK_KEYS, item["work"]))
-            if have.get(work["slug"], "") > work["fetched"]:
-                continue  # the user has synced a newer copy
+            own = have.get(work["slug"])
+            if own and own["fetched"] > work["fetched"] and own["version"] != work["version"]:
+                continue  # the user has synced a newer edition
             if not told:
                 print("Preparing the included texts (first use only)...", file=sys.stderr, flush=True)
                 told = True
@@ -630,6 +662,7 @@ def build_new(db, work, doc):
             break
     rows = assemble(blocks, work["kind"], work["author"], contents(body),
                     front=work["coll"] != "messages")
+    (message_authors if work["coll"] == "messages" else covering_letters)(rows)
     for r in rows:
         r["url"] = NEW + "/r/" + r["id"] if r["id"] else work["url"]
         r["id"] = r["id"] or work["slug"]
@@ -801,13 +834,115 @@ def emit(r, limit=None):
     print(r["url"] + "\n")
 
 
-def terms(q):
-    out = []
-    for phrase, word in re.findall(r'"([^"]+)"|(\S+)', q.replace("“", '"').replace("”", '"')):
-        f = re.sub(r"[^\w ]", " ", fold(phrase or word))
-        if f.strip():
-            out.append('"%s"' % squash(f))
-    return out
+STOP = set("""a about am an and are as at be been but by can could did do does for from get had has have he
+her him his how i if in into is it its me my of on or our say says she should so some someone than that the
+their them then there these they this those to us was we were what when where which who whom why will with
+would you your bahai bahais faith happen happens happening thing things deal dealing cope coping feel feeling
+want wants need needs help really very much get getting""".split())
+# Everyday words, with the wording the texts use for the same subject.
+TOPICS = {
+    "abuse": ["cruelty", "violence", "oppression"],
+    "addiction": ["alcohol", "opium", "intoxicants", "drugs"],
+    "afterlife": ["next world", "worlds of god", "life after death", "immortality"],
+    "ai": ["technology", "technological", "scientific"],
+    "alcohol": ["wine", "intoxicants", "drinking"],
+    "anger": ["wrath", "forbearance", "gentleness"],
+    "animals": ["beasts", "kindness to animals"],
+    "anxiety": ["anxious", "fear", "sorrow", "confidence in god", "be not troubled"],
+    "artificial intelligence": ["technology", "technological"],
+    "boss": ["employer", "employers", "employee", "superior"],
+    "burnout": ["weary", "exhaustion", "overwork", "overtax", "nervous strain", "care of your health"],
+    "career": ["profession", "occupation", "trade", "work is worship"],
+    "climate change": ["environment", "natural resources", "earth", "nature"],
+    "community building": ["institute process", "fellowship", "neighbourhood"],
+    "death": ["ascension", "messenger of joy", "departed", "next world"],
+    "depression": ["sorrow", "despondent", "despondency", "sadness", "grieve not", "depressed"],
+    "environment": ["nature", "earth", "agriculture", "natural resources"],
+    "forgive": ["forgiveness", "pardon", "overlook", "sin covering"],
+    "gay": ["homosexual", "homosexuality", "same sex"],
+    "gender equality": ["equality of men and women", "two wings", "equality of the sexes"],
+    "gossip": ["backbiting", "faults of others", "calumny"],
+    "grief": ["sorrow", "bereaved", "grieve not", "departed", "sore trial"],
+    "happiness": ["joy", "gladness", "contentment"],
+    "homosexuality": ["homosexual", "same sex"],
+    "hurt": ["injured", "offended", "offence", "harm"],
+    "immigrants": ["refugees", "strangers", "foreigner"],
+    "inequality": ["extremes of wealth and poverty", "rich and poor"],
+    "loneliness": ["lonely", "alone", "companion", "friendless"],
+    "meditation": ["contemplation", "reflection", "silence"],
+    "mental health": ["mental illness", "psychiatrist", "psychiatric", "nervous"],
+    "mental illness": ["psychiatrist", "psychiatric", "nervous", "mental"],
+    "money": ["wealth", "riches", "poor", "generosity", "fund"],
+    "other religions": ["followers of all religions", "religion of god", "divine religions", "foundation of all religions"],
+    "parenting": ["education of children", "training of children", "mothers", "parents", "rearing"],
+    "politics": ["partisan", "political", "government", "loyalty"],
+    "racism": ["racial prejudice", "race unity", "oneness of mankind"],
+    "same sex marriage": ["homosexual", "homosexuality", "same sex"],
+    "social justice": ["justice", "rich and poor", "oppressed"],
+    "social media": ["internet", "blogs", "web sites"],
+    "stress": ["tests", "trials", "tribulation", "difficulties", "tranquillity"],
+    "suffering": ["tribulation", "affliction", "calamity", "trials", "ordeals"],
+    "suicide": ["take his own life", "hopelessness"],
+    "war": ["peace", "disarmament", "arms"],
+    "work life balance": ["moderation", "occupation", "family"],
+}
+TOPICS["gay marriage"] = TOPICS["same sex marriage"]
+TOPICS["die"] = TOPICS["dying"] = TOPICS["death"]
+
+
+def topic_key(word):
+    for w in (word, word[:-1] if word.endswith("s") else word, re.sub(r"(ness|ing|d)$", "", word)):
+        if w in TOPICS:
+            return w
+
+
+def parse_query(q):
+    """Split a query into groups of interchangeable FTS phrases. Quoted words are taken as they are."""
+    groups, added = [], {}
+    for phrase, loose in re.findall(r'"([^"]+)"|([^"]+)', q.replace("“", '"').replace("”", '"')):
+        if phrase:
+            f = squash(re.sub(r"[^\w ]", " ", fold(phrase)))
+            if f:
+                groups.append([f])
+            continue
+        ws = re.findall(r"\w+", fold(loose))
+        kept = [w for w in ws if w not in STOP] or ws
+        i = 0
+        while i < len(kept):
+            for n in (3, 2, 1):
+                key = " ".join(kept[i:i + n])
+                hit = topic_key(key) if n == 1 else (key if key in TOPICS else None)
+                if hit or n == 1:
+                    groups.append([key] + [t for t in TOPICS.get(hit, []) if t != key])
+                    if hit:
+                        added[key] = groups[-1][1:]
+                    break
+            i += n
+    return groups, added
+
+
+def either(group):
+    return "(" + " OR ".join('"%s"' % t for t in group) + ")"
+
+
+def weigh(r, direct, virtue=False):
+    """Order results: bm25, adjusted so that scripture and topical compilations come before
+    fragments, cablegrams, routine letters and matter the authors did not write."""
+    n = len(r["text"].split())
+    w = 0.3 if n < 10 else 0.7 if n < 22 else 1.0
+    if r["author"] in (EDITORIAL, ENCLOSURE, SEE_HEADING):
+        w *= 0.6
+    elif r["kind"] in ("sacred-writings", "prayers", "compilation"):
+        w *= 1.25
+    elif r["kind"] == "guardian":
+        w *= 0.9
+    if r["text"].isupper():
+        w *= 0.5
+    if virtue:  # "justice" alone should not bring up every mention of the House of Justice
+        t = fold(r["text"])
+        if t.count("justice") == t.count("house of justice") + t.count("houses of justice"):
+            w *= 0.2
+    return r["rank"] * w * (1.25 if r["rid"] in direct else 1.0)  # bm25 is negative: lower is better
 
 
 def filters(db, a):
@@ -821,7 +956,7 @@ def filters(db, a):
     if a.author:
         key = fold(a.author)
         names = [r[0] for r in db.execute("select distinct author from passages where author is not null")]
-        who = [n for n in names if n not in (EDITORIAL, SEE_HEADING)
+        who = [n for n in names if n not in (EDITORIAL, SEE_HEADING, ENCLOSURE)
                and key.replace(" ", "") in fold(n).replace(" ", "")]
         if not who:
             die("unknown author. Use: bahaullah, bab, abdul-baha, shoghi effendi, house of justice")
@@ -839,21 +974,38 @@ def check_work(db, slug):
 def cmd_search(db, a):
     need_texts(db)
     check_work(db, a.work)
-    t = terms(a.query)
-    if not t:
+    groups, added = parse_query(a.query)
+    if not groups:
         die("empty query")
     extra, args = filters(db, a)
-    sql = ("select p.*, w.title, w.kind, w.note from fts join passages p on p.rid=fts.rowid "
-           "join works w on w.slug=p.slug where fts match ?" + extra + " order by bm25(fts) limit ?")
-    mode = " OR " if a.any else " AND "
-    rows = db.execute(sql, [mode.join(t)] + args + [a.limit * 4]).fetchall()
-    if not rows and not a.any and len(t) > 1:
-        rows = db.execute(sql, [" OR ".join(t)] + args + [a.limit * 4]).fetchall()
+    sql = ("select p.*, w.title, w.kind, w.note, bm25(fts) rank from fts join passages p on p.rid=fts.rowid "
+           "join works w on w.slug=p.slug where fts match ?" + extra + " order by rank limit ?")
+
+    def run(match, n):
+        return db.execute(sql, [match] + args + [n]).fetchall()
+
+    def holding(match):
+        return {r[0] for r in db.execute("select rowid from fts where fts match ?", (match,))}
+    direct = holding(" AND ".join(either(g[:1]) for g in groups)) if added else set()
+    rows = run((" OR " if a.any else " AND ").join(either(g) for g in groups), max(2000 if ["justice"] in groups else 200, a.limit * 10))
+    virtue = ["justice"] in groups
+    rows.sort(key=lambda r: weigh(r, direct, virtue))
+    if not rows and not a.any and len(groups) > 1:
+        sets = [holding(either(g)) for g in groups]
+        rows = run(" OR ".join(either(g) for g in groups), 2000)
+        shared = {r["rid"]: sum(r["rid"] in s for s in sets) for r in rows}
+        most = max(shared.values(), default=0)
+        rows = sorted((r for r in rows if shared[r["rid"]] == most), key=lambda r: weigh(r, direct))
         if rows:
-            print("NOTE: no passage has every word; showing passages with any of them.\n")
+            print("NOTE: no passage covers all of this. " + (
+                "Each passage below shares only one idea with the search and may be unrelated.\n" if most == 1 else
+                "These match %d of its %d parts; check that they are relevant.\n" % (most, len(groups))))
+    if added and rows:
+        print("Also searched for: " + "; ".join("%s → %s" % (k, ", ".join(v)) for k, v in added.items())
+              + "\n(put a word in double quotes to search for it alone)\n")
     seen, shown = set(), 0
     for r in rows:
-        key = fold(r["text"])[:200]
+        key = fold(unnumbered(r["text"]))[:200]
         if key in seen:  # the same passage is often reprinted in compilations
             continue
         seen.add(key)
@@ -895,7 +1047,7 @@ def cmd_verify(db, a):
     rows = db.execute("select text from passages where slug=? and seq between ? and ? order by seq",
                       (r["slug"], r["seq"], r["seq"] + a.span)).fetchall()
     hay, pos = quote_form(" ".join(x["text"] for x in rows)), 0
-    parts = [quote_form(p).strip(' "') for p in re.split(r"\[?(?:…|\.\s?\.\s?\.)\]?", a.quote)]
+    parts = [quote_form(p).strip(' "') for p in re.split(ELLIPSIS, a.quote)]
     parts = [p for p in parts if p]
     if not parts:
         die("empty quotation")
@@ -906,6 +1058,388 @@ def cmd_verify(db, a):
             sys.exit(1)
         pos = i + len(p)
     print("VERBATIM: %s\n%s" % (label(r), r["url"]))
+
+
+ANTHOLOGIES = {"bahai-sacred-writings", "pb", "bwf", "fwu"}  # cite the original book first when there is one
+KIND_ORDER = ["sacred-writings", "prayers", "guardian", "house-of-justice", "compilation", "other"]
+ELLIPSIS = r"\[?(?:…|\.\s?\.\s?\.)\]?"
+
+
+MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\b"
+
+
+def unnumbered(s):
+    """Drop the paragraph number that some texts print before the first word."""
+    return re.sub(r"^\d{1,3}(?:\.\d{1,3})*\.?\s+(?!%s)(?=[^\W\d_a-z]|[“‘\"(…])" % MONTH, "", s)
+
+
+def tokens(s):
+    """Words as (folded form, start, end) in the original text."""
+    out = []
+    for m in re.finditer(r"[^\W_](?:[\w‘’ʻʼ'`´]*\w)?", s):
+        f = re.sub(r"\W", "", fold(m.group()))
+        if f:
+            out.append((f, m.start(), m.end()))
+    return out
+
+
+MODERN = {"thee": "you", "thou": "you", "ye": "you", "thy": "your", "thine": "your", "thyself": "yourself",
+          "dost": "do", "doth": "do", "does": "do", "hath": "have", "hast": "have", "has": "have", "art": "are",
+          "wilt": "will", "shalt": "shall", "unto": "to", "upon": "on", "therefrom": "from", "whoso": "whoever",
+          "saith": "say", "wouldst": "would", "shouldst": "should", "canst": "can", "didst": "did", "wast": "were"}
+
+
+def modern(w):
+    """Level older and newer forms of a word, so that a modernized quotation is still recognized."""
+    w = MODERN.get(w, w)
+    if len(w) > 5 and w.endswith(("eth", "est")):
+        return w[:-3].rstrip("e")
+    if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+        w = w[:-1]
+    return w.rstrip("e") if len(w) > 3 else w
+
+
+def best_window(quote, text):
+    """Where a text comes closest to a quotation: (share of words matched, first token, token after
+    the last, quotation words unmatched before the first and after the last)."""
+    q, t = [modern(x[0]) for x in quote], [modern(x[0]) for x in text]
+    sm = difflib.SequenceMatcher(None, q, t, autojunk=False)
+    best = (0.0, 0, 0, 0, 0)
+    for m in sorted(sm.get_matching_blocks(), key=lambda m: -m.size)[:3]:
+        slack = max(3, len(q) // 3)
+        lo, hi = max(0, m.b - m.a - slack), min(len(t), m.b + len(q) - m.a + slack)
+        got = [x for x in difflib.SequenceMatcher(None, q, t[lo:hi], autojunk=False).get_matching_blocks() if x.size]
+        while len(got) > 1 and got[-1].size == 1 and got[-1].b - got[-2].b - got[-2].size > 3:
+            got.pop()  # a stray common word further on is not part of the quotation
+        while len(got) > 1 and got[0].size == 1 and got[1].b - got[0].b - 1 > 3:
+            got.pop(0)
+        if got:
+            a, b = lo + got[0].b, lo + got[-1].b + got[-1].size
+            score = sum(x.size for x in got) / max(len(q), b - a)
+            if score > best[0]:
+                best = (score, a, b, got[0].a, len(q) - got[-1].a - got[-1].size)
+    return best
+
+
+def longest_run(q, t):
+    """The most words in a row that two texts share."""
+    a, b = [modern(x[0]) for x in q], [modern(x[0]) for x in t]
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size
+
+
+def differences(quote, q, text, t):
+    """Word-level differences between a quotation and the passage it is closest to."""
+    out = []
+    for op, a, b, c, d in difflib.SequenceMatcher(None, [x[0] for x in q], [x[0] for x in t],
+                                                  autojunk=False).get_opcodes():
+        mine = quote[q[a][1]:q[b - 1][2]] if b > a else ""
+        theirs = text[t[c][1]:t[d - 1][2]] if d > c else ""
+        if op == "replace":
+            out.append("has “%s” where the text has “%s”" % (mine, theirs))
+        elif op == "delete":
+            out.append("adds “%s”" % mine)
+        elif op == "insert":
+            out.append("leaves out “%s”" % theirs)
+    return out
+
+
+def sentence(text, a, b):
+    """The whole sentence or sentences around text[a:b]."""
+    start = max([m.end() for m in re.finditer(r"[.!?][”’\"']?\s+", text[:a])] or [0])
+    end = re.search(r"[.!?][”’\"']?(?=\s|$)", text[max(a, b - 1):])
+    return unnumbered(text[start:max(a, b - 1) + end.end() if end else len(text)])
+
+
+def check_part(db, part):
+    part = unicodedata.normalize("NFC", part).strip(" \"“”")
+    q = tokens(part)
+    if len(q) < 3:
+        die("too short to check: give at least three words")
+    want = [x[0] for x in q]
+    key = [w for w in dict.fromkeys(want) if w not in STOP] or want
+    sql = ("select p.*, w.title, w.kind, w.note from fts join passages p on p.rid=fts.rowid "
+           "join works w on w.slug=p.slug where fts match ? order by bm25(fts) limit ?")
+    each = ['"%s"' % w for w in key]
+    tries = [('"%s"' % " ".join(want), 40), ("NEAR(%s, %d)" % (" ".join(each), len(want) + 4), 100),
+             (" OR ".join(each), 150)]
+    rows = {r["rid"]: r for m, n in tries for r in db.execute(sql, (m, n))}
+    found = []
+    for r in rows.values():
+        text = unicodedata.normalize("NFC", r["text"])
+        t = tokens(text)
+        score, a, b, head, tail = best_window(q, t)
+        if score < 1:  # the quotation may run on into the next paragraphs
+            more = db.execute("select text from passages where slug=? and seq between ? and ? order by seq",
+                              (r["slug"], r["seq"] + 1, r["seq"] + 2)).fetchall()
+            longer = " ".join([text] + [unicodedata.normalize("NFC", x[0]) for x in more])
+            lt = tokens(longer)
+            again = best_window(q, lt)
+            if again[0] > score and again[1] < len(t):
+                text, t, (score, a, b, head, tail) = longer, lt, again
+        if score:
+            while head and a and not re.search(r"[.!?;:,]", text[t[a - 1][2]:t[a][1]]):
+                a, head = a - 1, head - 1
+            while tail and b < len(t) and not re.search(r"[.!?;:,]", text[t[b - 1][2]:t[b][1]]):
+                b, tail = b + 1, tail - 1
+            same = want == [x[0] for x in t[a:b]]
+            found.append((score if same or score < 1 else 0.99, r, text, t, a, b))
+    edge = " .,;:!?-'\"…"
+    bare = quote_form(part).strip(edge)
+
+    def order(x):
+        r = x[1]
+        return (-round(x[0], 3), bare not in quote_form(x[2]), r["author"] in (EDITORIAL, ENCLOSURE, None),
+                KIND_ORDER.index(r["kind"]), r["slug"] in ANTHOLOGIES, r["slug"], r["seq"])
+    found.sort(key=order)
+    print("CHECKING: “%s”\n" % part)
+    close = [x for x in found if x[0] >= 0.7 or (x[0] >= 0.5 and longest_run(q, x[3][x[4]:x[5]]) >= 6)]
+    if not close:
+        print("NOT FOUND in this library.")
+        if found and found[0][0] >= 0.5:
+            score, r, text, t, a, b = found[0]
+            print("The nearest wording is a different sentence. Do not offer it as the source:\n")
+            print("%s\n“…%s…”\n%s" % (label(r), text[t[a][1]:t[b - 1][2]], r["url"]))
+        print("\nThis does not prove the quotation false. Many texts are untranslated, or published elsewhere.\n")
+        return
+    score, r, text, t, a, b = close[0]
+    if bare in quote_form(text):
+        print("FOUND, word for word:")
+    elif score == 1:
+        print("FOUND: the same words. Only capitals, accents or punctuation differ. Use the wording below:")
+    else:
+        kept = sum(m.size for m in difflib.SequenceMatcher(
+            None, want, [x[0] for x in t[a:b]], autojunk=False).get_matching_blocks())
+        print("ALTERED: a close passage exists, with %d%% of the words the same:" % int(100 * kept / max(len(q), b - a)))
+    print("\n%s\n“%s”\n%s" % (label(r), sentence(text, t[a][1], t[b - 1][2]), r["url"]))
+    if len(q) < 6:
+        print("\nThis is a short phrase, so other passages may use it too. Read the context.")
+    if score < 1:
+        print("\nThe quotation given:")
+        for d in differences(part, q, text, t[a:b]):
+            print("  - " + d)
+    where = []
+    for x in close[1:]:
+        if x[0] == score and (x[1]["title"], x[1]["author"]) not in where and x[1]["title"] != r["title"]:
+            where.append((x[1]["title"], x[1]["author"]))
+    if where:
+        print("\nAlso in: " + "; ".join("%s (%s)" % (t, w or "author unresolved") for t, w in where[:4]))
+    print()
+
+
+def cmd_check(db, a):
+    need_texts(db)
+    parts = [p for p in re.split(ELLIPSIS, a.quote) if p.strip(" \"“”.,;")]
+    if not parts:
+        die("empty quotation")
+    for p in parts:
+        check_part(db, p)
+    print(NOTICE)
+
+
+# ---------------------------------------------------------------- calendar
+
+DAY = datetime.timedelta(days=1)
+
+
+def nice(d):
+    return "%s %d %s %d" % (d.strftime("%a"), d.day, d.strftime("%B"), d.year)
+
+
+class Calendar:
+    """Dates published by the Bahá'í World Centre for 172 to 221 B.E., in data/calendar.json."""
+
+    def __init__(self):
+        c = json.loads(CALENDAR.read_text(encoding="utf-8"))
+        self.months, self.holy, self.source = c["months"], c["holy_days"], c["source"]
+        iso = datetime.date.fromisoformat
+        self.years = {y: (iso(n), iso(b), k) for y, n, b, k in c["years"]}
+
+    def day(self, year, month, day):
+        new, _, extra = self.years[year]
+        return new + DAY * (19 * (month - 1) + day - 1 + (extra if month == 19 else 0))
+
+    def length(self, year):
+        return 361 + self.years[year][2]
+
+    def badi(self, d):
+        """(year, month or 0 for Ayyám-i-Há, day) for the daylight hours of a date."""
+        for y, (new, _, extra) in self.years.items():
+            n = (d - new).days
+            if 0 <= n < self.length(y):
+                if n < 342:
+                    return y, n // 19 + 1, n % 19 + 1
+                return (y, 0, n - 341) if n < 342 + extra else (y, 19, n - 342 - extra + 1)
+        die("the published dates cover 21 March 2015 to 19 March 2065")
+
+    def name(self, b):
+        y, m, n = b
+        return "%d %s %d B.E." % (n, "%s (%s)" % tuple(self.months[m - 1]) if m else "Ayyám-i-Há (Intercalary Days)", y)
+
+    def events(self, y):
+        """(first day, last day, title, note) through one Bahá'í year, in order."""
+        out = [(self.day(y, m, 1),) * 2 + ("Nineteen Day Feast of %s (%s)" % tuple(self.months[m - 1]), "")
+               for m in range(1, 20)]
+        for name, m, n, rest, hour in self.holy:
+            note = "work is suspended" if rest else "work is not suspended"
+            out.append((self.day(y, m, n),) * 2 + ("Holy Day: " + name, note + ("; " + hour if hour else "")))
+        new, birth, extra = self.years[y]
+        out.append((birth, birth, "Holy Day: Birth of the Báb", "work is suspended"))
+        out.append((birth + DAY, birth + DAY, "Holy Day: Birth of Bahá’u’lláh", "work is suspended"))
+        out.append((new + DAY * 342, new + DAY * (341 + extra), "Ayyám-i-Há (Intercalary Days)", ""))
+        out.append((self.day(y, 19, 1), self.day(y, 19, 19), "The Fast", "from sunrise to sunset each day"))
+        return sorted(out, key=lambda e: (e[0], e[2]))
+
+
+def show_event(e):
+    when = nice(e[0]) + (" to " + nice(e[1]) if e[1] != e[0] else "")
+    print("%-21s %s%s" % (when, e[2], " | " + e[3] if e[3] else ""))
+
+
+def ics(events, source):
+    def esc(s):
+        return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//bahai-library//calendar//EN"]
+    for first, last, title, note in events:
+        about = "Begins at sunset on %s. %sDates: %s" % (nice(first - DAY), re.sub(r" \[.*?\]", "", note[:1].upper() + note[1:]) + ". " if note else "", source)
+        uid = "%s-%s@bahai-library" % (first.isoformat(), re.sub(r"\W+", "-", fold(title)))
+        out += ["BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:20150321T000000Z",
+                "DTSTART;VALUE=DATE:" + first.strftime("%Y%m%d"), "DTEND;VALUE=DATE:" + (last + DAY).strftime("%Y%m%d"),
+                "SUMMARY:" + esc(title.replace("Holy Day: ", "")), "DESCRIPTION:" + esc(about), "TRANSP:TRANSPARENT",
+                "END:VEVENT"]
+    lines = []
+    for line in out + ["END:VCALENDAR"]:  # the format allows 75 bytes a line
+        while len(line.encode()) > 74:
+            n = 74
+            while len(line[:n].encode()) > 74:
+                n -= 1
+            lines.append(line[:n])
+            line = " " + line[n:]
+        lines.append(line)
+    return "\r\n".join(lines) + "\r\n"
+
+
+def new_file(name, force):
+    path = Path(name).expanduser()
+    if path.exists() and not force:
+        die("%s already exists. Choose another name or add --force" % path)
+    if not path.parent.is_dir():
+        die("no such folder: %s" % path.parent)
+    return path
+
+
+def cmd_calendar(db, a):
+    c = Calendar()
+    when = a.when or datetime.date.today().isoformat()
+    if re.match(r"^\d{3,4}$", when):
+        n = int(when)
+        years = [n] if n < 1000 else [n - 1844, n - 1843]
+        if not any(y in c.years for y in years):
+            die("the published dates cover 172 to 221 B.E. (2015 to 2065)")
+        events = [e for y in years if y in c.years for e in c.events(y) if n < 1000 or e[0].year == n]
+        print("%s\n" % ("%d B.E." % n if n < 1000 else n))
+    else:
+        try:
+            d = datetime.date.fromisoformat(when)
+        except ValueError:
+            die("give a date as YYYY-MM-DD, or a year such as 2027 or 184")
+        now = c.badi(d)
+        print("%s, until sunset: %s" % (nice(d), c.name(now)))
+        if d + DAY <= datetime.date(2065, 3, 19):
+            print("From sunset that evening: %s" % c.name(c.badi(d + DAY)))
+        ahead = [e for y in (now[0], now[0] + 1) if y in c.years for e in c.events(y) if e[1] >= d]
+        on = [e for e in ahead if e[0] <= d]
+        if on:
+            print("\nOn this day:")
+            for e in on:
+                show_event(e)
+        later = [e for e in ahead if e[0] > d]
+        events = [e for e in later if "Feast" in e[2]][:3] + [e for e in later if "Feast" not in e[2]][:4]
+        events.sort()
+        print("\nComing up:")
+    if a.ics:
+        path = new_file(a.ics, a.force)
+        path.write_bytes(ics(events, c.source).encode("utf-8"))
+        print("Saved %d dates to %s" % (len(events), path))
+    else:
+        for e in events:
+            show_event(e)
+    print("\nEach day begins at sunset on the evening before the date shown.\nDates: " + c.source)
+
+
+# ---------------------------------------------------------------- handouts
+
+TALKS = {"promulgation-universal-peace", "paris-talks", "twelve-table-talks-abdul-baha", "fwu"}
+PAGE = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%s</title><style>
+body{font:12.5pt/1.6 Georgia,"Times New Roman",serif;color:#1c1c1c;background:#fff;max-width:36em;margin:2.5em auto;padding:0 1.25em}
+h1{font-size:1.7em;line-height:1.25;font-weight:normal;text-align:center;margin:0 0 .3em}
+.sub{text-align:center;color:#555;margin:0 0 2.2em}
+h2{font-size:1.1em;font-weight:normal;letter-spacing:.04em;border-bottom:1px solid #bbb;padding-bottom:.25em;margin:2.2em 0 1em}
+.item{margin:0 0 1.8em}.item p{margin:0 0 .7em}.item .by{font-size:.85em;color:#555;text-align:right;margin:0}
+p,.by{orphans:3;widows:3}h2{break-after:avoid}.by{break-before:avoid}
+.src{font-size:.8em;line-height:1.5;color:#444;border-top:1px solid #bbb;margin-top:3em;padding-top:1em}
+.src ol{padding-left:1.4em}.src a{color:inherit;overflow-wrap:anywhere}
+@media print{body{margin:0 auto}@page{margin:2cm}}
+</style></head><body>
+%s
+</body></html>
+"""
+
+
+def passage_unit(db, pid):
+    """(row, paragraphs) for ID, or for the whole prayer or extract when written ID+."""
+    r = find(db, pid.rstrip("+"))
+    if r["author"] in (None, EDITORIAL, ENCLOSURE, SEE_HEADING):
+        die("%s has no confirmed author (%s), so it cannot go in a handout" % (r["id"], r["author"] or "unresolved"))
+    if not pid.endswith("+"):
+        return r, [unnumbered(r["text"])]
+    rows = db.execute("select text, citation from passages where slug=? and unit=? order by seq",
+                      (r["slug"], r["unit"])).fetchall()
+    return r, [unnumbered(x["text"]) for x in rows if x["text"] != x["citation"]]
+
+
+def cmd_handout(db, a):
+    """Write passages to a page for printing, copied from the library and never retyped."""
+    need_texts(db)
+    path = new_file(a.file, a.force)
+    kind = path.suffix.lower()
+    if kind not in (".html", ".md"):
+        die("name the file .html (to print) or .md (to edit)")
+    web, esc = kind == ".html", html.escape
+    out, src = [], []
+    out.append("<h1>%s</h1>" % esc(a.title) if web else "# %s\n" % a.title)
+    if a.subtitle:
+        out.append('<p class="sub">%s</p>' % esc(a.subtitle) if web else "%s\n" % a.subtitle)
+    words = 0
+    for item in a.items:
+        if item.startswith("#"):
+            head = item.lstrip("# ")
+            out.append("<h2>%s</h2>" % esc(head) if web else "## %s\n" % head)
+            continue
+        r, paras = passage_unit(db, item)
+        words += sum(len(p.split()) for p in paras)
+        place = r["title"] + (", " + r["section"].replace(" › ", ", ") if r["section"] else "") + (
+            ", p. " + r["page"] if r["page"] else "")
+        who = r["author"] + (" (from the record of a talk)" if r["slug"] in TALKS and r["author"] == AB else "")
+        src.append((who, place, r["url"]))
+        if web:
+            out.append('<div class="item">%s\n<p class="by">%s [%d]</p></div>' % (
+                "\n".join("<p>%s</p>" % esc(p) for p in paras), esc(who), len(src)))
+        else:
+            out.append("\n>\n".join("> " + re.sub(r"([*_])", r"\\\1", p) for p in paras) + "\n>\n> — %s [%d]\n" % (who, len(src)))
+    if not src:
+        die("no passages given")
+    notice = NOTICE.split(". ")[0] + ". Reproduced for non-commercial use from the Bahá’í Reference Library."
+    if web:
+        out.append('<div class="src"><p>Sources</p><ol>%s</ol><p>%s</p></div>' % ("".join(
+            '<li>%s, <i>%s</i><br><a href="%s">%s</a></li>' % (esc(w), esc(p), esc(u), esc(u)) for w, p, u in src), esc(notice)))
+    else:
+        out.append("---\n\nSources\n\n%s\n\n%s\n" % (
+            "\n".join("%d. %s, *%s* <%s>" % (n, w, p, u) for n, (w, p, u) in enumerate(src, 1)), notice))
+    body = "\n".join(out)
+    path.write_text(PAGE % (esc(a.title), body) if web else body, encoding="utf-8")
+    print("Saved %d passages (%d words, about %d min read aloud) to %s" % (len(src), words, max(1, round(words / 130)), path))
 
 
 def cmd_works(db, a):
@@ -974,6 +1508,18 @@ def main():
     p.add_argument("id")
     p.add_argument("quote")
     p.add_argument("--span", type=int, default=3, help="following paragraphs the quote may run into")
+    p = sub.add_parser("check", help="is this a real quotation? searches the whole library for it")
+    p.add_argument("quote")
+    p = sub.add_parser("calendar", help="Bahá'í date, Feasts and Holy Days")
+    p.add_argument("when", nargs="?", help="YYYY-MM-DD, or a year such as 2027 or 184 (default: today)")
+    p.add_argument("--ics", metavar="FILE", help="save the dates for a phone or computer calendar")
+    p.add_argument("--force", action="store_true", help="replace an existing file")
+    p = sub.add_parser("handout", help="write passages to a page for printing")
+    p.add_argument("file", help="name ending in .html or .md")
+    p.add_argument("items", nargs="+", help="passage ids in order; ID+ for a whole prayer; '# Words' for a heading")
+    p.add_argument("--title", required=True)
+    p.add_argument("--subtitle")
+    p.add_argument("--force", action="store_true", help="replace an existing file")
     p = sub.add_parser("bundle", help="maintainers: rebuild the texts that ship with the plugin")
     p.add_argument("--partial", action="store_true")
     sub.add_parser("works", help="list available works")

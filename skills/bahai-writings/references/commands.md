@@ -7,6 +7,9 @@ All commands take the form `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bahai.py" COM
 | `search "words"` | Passages containing every word. Put a phrase in inner double quotes to match it exactly: `search '"best beloved"'` |
 | `show ID` | One full passage. `--context N` adds paragraphs on each side; `--unit` gives the whole prayer, extract or section |
 | `verify ID "quote"` | Confirms a quotation word for word. Ellipses may mark omissions. Exit status 1 means it does not match |
+| `check "quote"` | Looks for a quotation in every work. Reports it as found, altered (with the differences) or not found |
+| `calendar [DATE or YEAR]` | Bahá'í date, Feasts, Holy Days, Ayyám-i-Há and the Fast, for 172 to 221 B.E. `--ics FILE` saves them for a calendar app |
+| `handout FILE --title "T" ID ID+ "# Heading"` | Writes passages to a printable `.html` or an editable `.md` page with authors, sources and copyright notice. `ID+` is the whole prayer or extract. `--subtitle`, `--force` to replace a file |
 | `works` | Available works with their slugs |
 | `sections SLUG` | Headings in a work, such as the occasions in `bahai-prayers` |
 | `list SLUG "heading"` | Each prayer or extract under a heading, with author and length |
@@ -15,6 +18,13 @@ All commands take the form `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bahai.py" COM
 Search options: `--author` (bahaullah, bab, abdul-baha, "shoghi effendi", "house of justice"), `--work SLUG`, `--kind` (sacred-writings, prayers, guardian, house-of-justice, compilation, other), `--any` (match any word), `--limit N`, `--chars N`.
 
 `--author` also returns letters written on that person's behalf. Check the label.
+
+How search works:
+
+- Short common words are ignored, so a question can be searched as it stands.
+- Everyday words such as "burnout" or "parenting" are widened to the wording of the texts. The output lists what was added. A word in inner double quotes is searched for alone: `search '"grief"'`.
+- Scripture and topical compilations are placed slightly ahead of routine letters, cablegrams and notes. Nothing is left out.
+- When no passage covers the whole request, a NOTE says how much of it the results match.
 
 ## Collections
 

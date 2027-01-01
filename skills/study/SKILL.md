@@ -32,8 +32,26 @@ Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bahai.py" search "WORDS"` several ti
 4. Estimate timing at about 130 words a minute.
 5. Put sources in a list at the end, so the program itself reads cleanly.
 
-If the occasion is a Holy Day, search `days-remembrance` first. Calendar dates vary from year to year, so do not state a date without a reliable source.
+### For a Nineteen Day Feast
+
+1. Run `calendar` for the date and the name of the month. Each Feast is named after an attribute, such as Mercy or Knowledge, which makes a natural theme. Search for it and for related words.
+2. For the devotional part, choose only from the writings of Bahá'u'lláh, the Báb and 'Abdu'l-Bahá. A letter of 11 May 1948 written for Shoghi Effendi says that only these should be read in it (`show lanz-49.gr10`). Keep letters, messages and compilations of guidance for the consultation that follows.
+3. `list bahai-prayers "Nineteen Day Feast"` gives a prayer for the occasion.
+
+### For a Holy Day
+
+Run `calendar` for the date and any time of observance. Search `--work days-remembrance` first, then `bahai-prayers`. Tablets of Visitation are under "Tablets of Visitation".
+
+## Printed program or handout
+
+When the result is to be printed, shared or read from, build it with the script. It copies each passage from the library, so no wording can slip:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/bahai.py" handout "feast.html" --title "Feast of Sulṭán" --subtitle "19 January 2027" "# Opening prayer" 643455944+ "# Readings" 986635113 715034234 "# Closing prayer" 044572770+
+```
+
+Arguments in quotation marks that begin with `#` are headings. `ID+` gives the whole prayer or extract, and `ID` a single paragraph. Use `.html` to print and `.md` to edit. Authors, sources and the copyright notice are added. The command reports the reading time. Read every passage in full before including it, and check that each begins and ends well when read alone.
 
 Do not present any program as an official or required form. Devotional gatherings have no set ritual.
 
-End both formats with: "Copyright © Bahá'í International Community". Offer to save the result as a file.
+End both formats with: "Copyright © Bahá'í International Community". Offer a printable version.

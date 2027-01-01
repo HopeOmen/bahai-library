@@ -15,6 +15,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/bahai-writings/references/sourcing.md` unless
 3. If no heading fits, run `search "WORDS" --kind prayers`, then try `--work prayers-meditations`.
 4. Choose one prayer, honoring any length requested. Print it with `show ID --unit`.
 5. Present the prayer **complete and unaltered**, keeping its paragraphs, followed by its author and link. Mention one or two alternatives by their opening words and length.
+6. To print or share prayers, use `handout "prayers.html" --title "TITLE" ID+ ID+`. The `+` includes the whole prayer, and the text is copied from the library rather than retyped.
 
 Take care with the following:
 

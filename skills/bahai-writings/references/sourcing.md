@@ -24,6 +24,7 @@ Use the author shown in the output, not the book's author. Books contain introdu
 | By or on behalf of... | Say exactly that, unless the context settles it |
 | Universal House of Justice | Guidance and elucidation from the elected international body |
 | On behalf of the Universal House of Justice | A letter written by its Secretariat on its behalf. Say so |
+| Enclosure to a message | Something sent with a message: a Tablet, a report, an article or a memorandum. Name what it is from its heading. Do not credit it to the House of Justice unless the text does |
 | Editorial matter or notes | Background only. Never attribute it to the book's author |
 | See heading (supporting document...) | Name the document given in the heading |
 | Nabíl-i-A'ẓam | A historical narrative (*The Dawn-Breakers*), not scripture |
@@ -58,13 +59,4 @@ The texts are © Bahá'í International Community. Its terms allow non-commercia
 
 Accents and apostrophes are optional: `bahaullah` and `aqdas` work. Endings are matched loosely, so `pray` also finds `prayed`.
 
-| Modern wording | Also try |
-|---|---|
-| gender equality | equality of men and women; women; two wings |
-| racism | racial prejudice; oneness of mankind; race unity |
-| afterlife | soul after death; next world; worlds of God; ascension |
-| depression, stress | tribulation; sorrow; tests; grief; contentment |
-| science and religion | reason; harmony science religion; superstition |
-| community building | consultation; fellowship; unity; institute process |
-| money, charity | wealth; poor; generosity; Huququllah; Fund |
-| environment | nature; earth; agriculture; creation |
+Many modern words are widened automatically, and the output lists what was added. Where results are thin, try words of the period: "tests" for hardship, "fellowship" for friendship, "detachment" for letting go, "consultation" for decision-making, "Huququllah" or "Fund" for giving.

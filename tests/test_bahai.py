@@ -100,6 +100,28 @@ class Attribution(unittest.TestCase):
         self.assertEqual([x["author"] for x in r], [w for _, _, w in want])
         self.assertEqual(r[-1]["text"], "he wrote.")
 
+    def test_letters_on_behalf_and_enclosures_are_not_credited_to_the_house(self):
+        head, sec, house = "The Universal House of Justice", "Department of the Secretariat", "[signed: The Universal House of Justice]"
+        behalf = "On behalf of the Universal House of Justice"
+
+        def who(*texts):
+            r = [dict(text=t, author=b.UHJ) for t in texts]
+            b.message_authors(r)
+            return [x["author"] for x in r]
+        self.assertEqual(who(head, sec, "3 May 1982", "To an individual", "We are asked to say…", sec, "From a Tablet", "O friend!"),
+                         [behalf] * 6 + [b.ENCLOSURE] * 2)
+        self.assertEqual(who(head, "3 May 1982", "To all", "Dear friends,", "We rejoice.", house, "Annex"),
+                         [b.UHJ] * 6 + [b.ENCLOSURE])
+        self.assertEqual(who(head, "3 May 1982", "To all", "Dear friends,", "We rejoice.", house, "On the Occasion",
+                             "A Tribute by the Universal House of Justice", "With joy we gather."), [b.UHJ] * 9)
+
+    def test_secretariat_letter_at_the_front_of_a_book(self):
+        r = [dict(text=t, author=w, section=s) for t, w, s in (
+            ("Department of the Secretariat", b.UHJ, "Letter"), ("Dear Friends,", b.UHJ, "Letter"),
+            ("A Statement", b.UHJ, "Statement"), ("A note", b.EDITORIAL, "Letter"))]
+        b.covering_letters(r)
+        self.assertEqual([x["author"] for x in r], [b.UHJ_BEHALF, b.UHJ_BEHALF, b.UHJ, b.EDITORIAL])
+
     def test_paragraphs_sharing_an_anchor_get_unique_ids(self):
         r = [{"id": "7"}, {"id": "7"}, {"id": "8"}, {"id": "7"}]
         b.unique_ids(r)
@@ -146,6 +168,90 @@ class Cli(unittest.TestCase):
             self.assertIn("https://www.bahai.org/r/4", first.stdout)
             self.assertIn("first use only", first.stderr)
             self.assertEqual((second.stderr, second.stdout), ("", first.stdout))
+
+
+class CalendarDates(unittest.TestCase):
+    """The published table, checked against the rules in the House of Justice's message of 10 July 2014."""
+
+    def setUp(self):
+        self.c = b.Calendar()
+        self.d = b.datetime.date.fromisoformat
+
+    def test_table_is_complete_and_consistent(self):
+        ys = self.c.years
+        self.assertEqual(list(ys), list(range(172, 222)))
+        for y, (new, birth, extra) in ys.items():
+            self.assertIn((new.month, new.day), [(3, 20), (3, 21)])
+            self.assertIn(extra, (4, 5))
+            self.assertIn((birth - new).days // 19 + 1, (11, 12, 13))  # Mashíyyat, ‘Ilm or Qudrat
+            if y < 221:
+                self.assertEqual(ys[y + 1][0], new + b.DAY * self.c.length(y))
+
+    def test_every_day_converts_there_and_back(self):
+        for y in (172, 174, 183, 221):
+            d = self.c.years[y][0]
+            for n in range(self.c.length(y)):
+                yy, m, k = self.c.badi(d + b.DAY * n)
+                back = self.c.day(y, m, k) if m else self.c.years[y][0] + b.DAY * (341 + k)
+                self.assertEqual((yy, back), (y, d + b.DAY * n))
+
+    def test_known_dates(self):
+        # from the message of 10 July 2014: the Twin Birthdays of 172 B.E. fall on 10 and 11 Qudrat
+        self.assertEqual(self.c.badi(self.c.years[172][1]), (172, 13, 10))
+        got = {e[2]: e[0] for e in self.c.events(183)}
+        for name, day in (("Holy Day: First Day of Riḍván", "2026-04-21"), ("Holy Day: Twelfth Day of Riḍván", "2026-05-02"),
+                          ("Holy Day: Declaration of the Báb", "2026-05-24"), ("Holy Day: Ascension of Bahá’u’lláh", "2026-05-29"),
+                          ("Holy Day: Martyrdom of the Báb", "2026-07-10"), ("Holy Day: Birth of Bahá’u’lláh", "2026-11-11"),
+                          ("Holy Day: Day of the Covenant", "2026-11-26"), ("Holy Day: Ascension of ‘Abdu’l-Bahá", "2026-11-28"),
+                          ("Nineteen Day Feast of Sharaf (Honour)", "2026-12-31"), ("The Fast", "2027-03-02"),
+                          ("Ayyám-i-Há (Intercalary Days)", "2027-02-26")):
+            self.assertEqual(got[name], self.d(day), name)
+
+    def test_outside_the_published_years(self):
+        for day in ("2015-03-20", "2065-03-20"):
+            with self.assertRaises(SystemExit):
+                self.c.badi(self.d(day))
+
+    def test_calendar_file_lines_fit_the_format(self):
+        text = b.ics(self.c.events(184), self.c.source)
+        self.assertEqual(text.count("BEGIN:VEVENT"), text.count("END:VEVENT"))
+        self.assertTrue(all(len(x.encode()) <= 75 for x in text.split("\r\n")))
+
+
+class Checker(unittest.TestCase):
+    TEXT = "9.2 O Son of Spring! Noble have I grown thee, yet thou hast hidden thyself; rise, and blossom. Go now."
+
+    def best(self, quote):
+        q, t = b.tokens(quote), b.tokens(self.TEXT)
+        score, x, y = b.best_window(q, t)[:3]
+        return score, self.TEXT[t[x][1]:t[y - 1][2]] if y else ""
+
+    def test_modernized_wording_is_recognized(self):
+        score, where = self.best("Noble have I grown you, yet you have hidden yourself")
+        self.assertEqual((score, where), (1, "Noble have I grown thee, yet thou hast hidden thyself"))
+
+    def test_unrelated_wording_is_not(self):
+        self.assertLess(self.best("Be the change you wish to see in the world")[0], 0.4)
+
+    def test_differences_and_sentence(self):
+        q, t = "noble have they grown thee", "Noble have I grown thee"
+        self.assertEqual(b.differences(q, b.tokens(q), t, b.tokens(t)), ["has “they” where the text has “I”"])
+        at = self.TEXT.index("rise")
+        self.assertTrue(b.sentence(self.TEXT, at, at + 4).startswith("Noble have I"))
+
+    def test_paragraph_numbers_are_dropped_but_dates_are_kept(self):
+        self.assertEqual([b.unnumbered(x) for x in ("9.2 O Son", "12. “He said", "19 April 1912", "3 days later")],
+                         ["O Son", "“He said", "19 April 1912", "3 days later"])
+
+
+class Query(unittest.TestCase):
+    def test_sentences_topics_and_exact_words(self):
+        groups, added = b.parse_query("how do I forgive someone")
+        self.assertEqual((groups[0][0], len(groups)), ("forgive", 1))
+        self.assertIn("pardon", added["forgive"])
+        self.assertEqual(b.parse_query('"grief"'), ([["grief"]], {}))
+        self.assertEqual(b.parse_query("climate change")[0][0][0], "climate change")
+        self.assertEqual(b.parse_query("to be")[0], [["to"], ["be"]])
 
 
 if __name__ == "__main__":

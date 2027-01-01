@@ -9,6 +9,8 @@
 - https://www.bahai.org/library/ ([terms of use](https://www.bahai.org/legal))
 - https://reference.bahai.org/en/ ([terms of use](https://reference.bahai.org/en/terms.html))
 
+- https://www.bahai.org/action/devotional-life/calendar (the dates in `calendar.json`)
+
 Every passage is stored with a link to its source. Individual authors are named with each passage where the source identifies them.
 
 Some of the older books also carry a notice of their own, which is kept here as printed:
@@ -29,4 +31,4 @@ The Bahá'í International Community may change these terms or withdraw permissi
 
 ## What was changed
 
-The wording was not changed. The texts were divided into paragraphs for searching. Page layout, footnote numbers contents lists and the website's own notices were removed. Section and author labels were added automatically and may contain mistakes, so the linked source is always the authority.
+The wording was not changed. The texts were divided into paragraphs for searching. Page layout, footnote numbers, contents lists and the website's own notices were removed. Section and author labels were added automatically and may contain mistakes, so the linked source is always the authority.
